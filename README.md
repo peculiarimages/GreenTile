@@ -76,9 +76,20 @@ the outline is that green with 33% black added (`#448929`).
   thirds as the default, holding Option shows the halves instead, so Option always turns the
   current row over. The menu-bar icon has the same switch ("Thirds Instead of Halves"), and the
   choice is remembered.
+- **Quarters (optional):** switch on "Include 1/4 Width Option" in the menu-bar menu (just under
+  "Snap Dragged Tiles") and the first right-click gives four buttons, for the left, center-left,
+  center-right and right quarters. As with thirds, the outer two sit under the red and green
+  lights; the middle of the row is split in two, so two buttons sit either side of the yellow light
+  instead of one under it. The next right-click gives thirds, the one after that halves again.
+  Holding Option while quarters show gives the halves.
+- **Where the window already is:** the button for the tile a window is already on (its left half,
+  say, or its middle third) is greyed out: grey instead of green, and fainter. Clicking it still
+  works and lines the window up exactly.
 - **Hover** a button for a second and a small bubble says what it does and how to switch. It stays
   while the pointer is on the button or on the bubble, and goes once the pointer has been away from
-  both for 2 seconds (or straight away when you click). Every bubble ends with the project's address
+  both for 2 seconds (or straight away when you click). Keep the pointer there for 3 more seconds
+  and the bubble grows to show the demo animation and an example picture for that kind of button
+  (halves, thirds, or moving to another display). Every bubble ends with the project's address
   next to the app icon; click anywhere on that row to open the project page in your default browser.
 - **Per app:** the menu-bar menu has three choices for the app in front: **Buttons and Chevrons**
   (the default), **Chevrons Below Buttons** (for apps such as LINE whose title bar has no room
@@ -102,7 +113,8 @@ the outline is that green with 33% black added (`#448929`).
   as it lines up with GreenTile's tile to within a couple of points (macOS's own tiling leaves
   margins unless "Tiled windows have margins" is off in Desktop & Dock settings). Switch it off with
   "Keep Tiles in Stage Manager" in the menu-bar menu. When GreenTile puts a window back, its icon
-  shows for a moment in the middle of the window, so you can tell the move was GreenTile's.
+  shows for a moment in the middle of the window, with the whole window shaded (25%
+  black); both fade in and out over a fifth of a second, so you can tell the move was GreenTile's.
 - **Windows that won't shrink:** some apps have a minimum width or height. When a window stays
   bigger than its tile, GreenTile keeps it against the edge you tiled it to instead of letting it
   hang off the display: a right tile's right edge sits on the display's right edge and the extra
@@ -122,7 +134,7 @@ the outline is that green with 33% black added (`#448929`).
 - **Dragging within a display:** pick up a tiled window by its title bar and let go anywhere on the
   same display (or the same Stage Manager stage) and it takes the tile of the same size under the
   pointer, just like a window dragged in from the strip: a left half let go over the right half
-  becomes the right half, a third takes the third it is let go over. Resizing is not affected.
+  becomes the right half, a third takes the third it is let go over (and a quarter the quarter). Resizing is not affected.
   Switch it off with "Snap Dragged Tiles" in the menu-bar menu.
 - **Leave a window where you drop it:** hold ⌘ while you drag a whole window (or Shift as you let
   go) and it stays exactly where you drop it, whether you drag it within the display, onto another
@@ -223,6 +235,8 @@ runs the unit tests for the layout and placement logic.
 - `GreenTile/Overlay/` the round button, its panel, the help bubble, and the controller that keeps
   one panel per button.
 - `GreenTile/Actions/` the tiling action.
+- `GreenTile/Help/` the demo animation and example pictures the grown help bubble shows (copies
+  of the ones in `docs/images/`, the stills scaled to 1320 × 415).
 - `docs/images/` the screenshots and illustrations in this README (`illustrations.html` draws the
   mock displays; open it with `#f1`, `#f2` or `#f3` and take a 1320 × 415 screenshot at 2×).
 - `docs/images/demo.gif` comes from `animation.html` (one 1320 × 445 screenshot per frame at
@@ -243,9 +257,9 @@ Accessibility permission:
 | `--dump-windows <file>` | reports every window the scan finds and where its buttons would go |
 | `--selftest-tile <file>` | tiles a throwaway window to every layout on every display and checks the result |
 | `--selftest-stacking <file>` | re-fronts a throwaway window repeatedly and checks its buttons come back in front |
-| `--selftest-modes <file>` | fakes the Option key and delivers right-/Control-click events; checks each button sits under its light, the halves/thirds switching, and every button's result |
+| `--selftest-modes <file>` | fakes the Option key and delivers right-/Control-click events; checks each button sits under its light, the halves/quarters/thirds switching, the greyed-out button, and every button's result |
 | `--selftest-displays <file>` | parks a throwaway window on each real display (needs two) and checks the chevrons: where they appear, their help, and the move across |
-| `--selftest-help <file>` | hovers buttons with synthetic events and a simulated pointer; checks the help bubble's timing, text, placement, the 2 s away delay and its dismissal |
+| `--selftest-help <file>` | hovers buttons with synthetic events and a simulated pointer; checks the help bubble's timing, text, placement, the 2 s away delay, growing after 3 s, and its dismissal |
 
 ## Known limits
 
