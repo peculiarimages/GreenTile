@@ -25,16 +25,38 @@ final class OverlayController {
         }
     }
 
-    /// Whether the buttons are thirds rather than halves while Option is not held. A right-click on
-    /// any button flips it; Option turns whichever mode this picks over while it is held.
-    var thirdsByDefault = false {
+    /// The row of buttons shown while Option is not held. A right-click on any button moves it on
+    /// (halves, quarters if they are included, thirds, and round again); Option turns it over while
+    /// it is held.
+    var defaultMode: TileMode = .halves {
         didSet {
-            guard thirdsByDefault != oldValue else { return }
-            onThirdsByDefaultChange?(thirdsByDefault)
+            guard defaultMode != oldValue else { return }
+            onDefaultModeChange?(defaultMode)
             boost()
         }
     }
-    var onThirdsByDefaultChange: ((Bool) -> Void)?
+    var onDefaultModeChange: ((TileMode) -> Void)?
+
+    /// Whether the buttons are thirds rather than halves while Option is not held.
+    var thirdsByDefault: Bool {
+        get { defaultMode == .thirds }
+        set { defaultMode = newValue ? .thirds : .halves }
+    }
+
+    /// Whether right-clicks offer a row of four quarter-width buttons too. The first right-click
+    /// from halves then gives quarters, the next thirds.
+    var includesQuarters = false {
+        didSet {
+            guard includesQuarters != oldValue else { return }
+            if !includesQuarters, defaultMode == .quarters { defaultMode = .halves }
+            boost()
+        }
+    }
+
+    /// The help for a tiling button with `layout`, greyed out (`isCurrent`) or not.
+    private func buttonHelp(_ layout: TileLayout, isCurrent: Bool = false) -> ButtonHelp {
+        ButtonHelp(for: layout, defaultMode: defaultMode, includesQuarters: includesQuarters, isCurrent: isCurrent)
+    }
 
     /// Whether a window Stage Manager brings into the stage in front goes back on the tile it had.
     var keepsTilesInStageManager: Bool {
@@ -98,8 +120,8 @@ final class OverlayController {
     /// that are about the tiling buttons switch them off to stay focused.
     var showsDisplayChevrons = true
 
-    /// Columns 0...2 are the tiling buttons under the red, yellow and green lights; the chevrons
-    /// sit one place beyond either end.
+    /// Columns 0...2 are the tiling buttons under the red, yellow and green lights (4 and 5 are the
+    /// middle quarters); the chevrons sit one place beyond either end.
     private enum Column {
         static let leftChevron = -1
         static let rightChevron = 3
@@ -219,7 +241,7 @@ final class OverlayController {
 
         // Halves or thirds: the right-click default, turned over while Option is held. The key
         // state is read directly, so no extra permission is involved.
-        let mode = TileMode.effective(thirdsByDefault: thirdsByDefault, optionHeld: modifierFlags().contains(.option))
+        let mode = TileMode.effective(default: defaultMode, optionHeld: modifierFlags().contains(.option))
 
         // The active window: the frontmost ordinary window of the app in front. Every other window's
         // buttons are drawn half see-through, as the system dims an inactive window's controls.
@@ -240,18 +262,24 @@ final class OverlayController {
             guard let info = tracked[window.id] else { continue }
 
             let lights = info.lightsRect.offsetBy(dx: window.bounds.minX, dy: window.bounds.minY)
+            let displayIndex = ScreenGeometry.areaIndex(for: window.bounds, in: displayFrames)
+            // The tile the window is on now, if any: its button is greyed out.
+            let currentLayout = displayIndex.flatMap { currentTile(of: window, in: displays[$0].usable) }
             var group: [ButtonPanel] = []
             for slot in mode.slots {
                 let key = SlotKey(window: window.id, column: slot.column)
                 liveSlots.insert(key)
                 let panel = panel(for: key, layout: slot.layout)
                 panel.targetWindow = info.element
-                if panel.tileButton.layout != slot.layout {
+                let isCurrent = slot.layout == currentLayout
+                if panel.tileButton.layout != slot.layout || panel.tileButton.isCurrent != isCurrent {
                     panel.tileButton.layout = slot.layout
-                    // Option was pressed or released under a hovering pointer: update the help.
-                    help.refresh(for: panel, help: ButtonHelp(for: slot.layout, thirdsByDefault: thirdsByDefault))
+                    panel.tileButton.isCurrent = isCurrent
+                    // Option was pressed or released, or the window moved, under a hovering
+                    // pointer: update the help.
+                    help.refresh(for: panel, help: buttonHelp(slot.layout, isCurrent: isCurrent))
                 }
-                let frame = ScreenGeometry.flip(OverlayPlacement.frame(column: slot.column, trafficLights: lights),
+                let frame = ScreenGeometry.flip(OverlayPlacement.frame(position: slot.position, trafficLights: lights),
                                                 primaryHeight: primaryHeight)
                 if panel.frame != frame { panel.setFrame(frame, display: false) }
                 group.append(panel)
@@ -259,8 +287,7 @@ final class OverlayController {
 
             // Chevrons that send the window to a display beside the one it is on, shown only for
             // the sides where such a display exists.
-            if showsDisplayChevrons,
-               let displayIndex = ScreenGeometry.areaIndex(for: window.bounds, in: displayFrames) {
+            if showsDisplayChevrons, let displayIndex {
                 for side in [DisplaySide.left, .right] {
                     guard let neighbour = ScreenGeometry.neighbourIndex(of: displayIndex, on: side, in: displayFrames,
                                                                         preferring: window.bounds),
@@ -323,6 +350,14 @@ final class OverlayController {
         }
     }
 
+    /// The fixed layout `window` fills in `area` (Accessibility coordinates), if it is tiled: a
+    /// frame match, or the tile GreenTile pinned it to when it would not shrink to fit.
+    private func currentTile(of window: WindowCatalog.Info, in area: CGRect) -> TileLayout? {
+        if let placed = WindowActions.placedTile(of: window.id, at: window.bounds, in: area),
+           case .layout(let layout) = placed { return layout }
+        return TileLayout.matching(window.bounds, in: area, gap: WindowActions.tileGap)
+    }
+
     // MARK: Accessibility scan
 
     private func scan(_ candidates: [WindowCatalog.Info]) {
@@ -353,8 +388,7 @@ final class OverlayController {
             guard let self, let panel, let window = panel.targetWindow else { return }
             // Judge the click by the mode in force right now (Option state included), even if the
             // buttons have not redrawn yet.
-            let mode = TileMode.effective(thirdsByDefault: self.thirdsByDefault,
-                                          optionHeld: modifiers.contains(.option))
+            let mode = TileMode.effective(default: self.defaultMode, optionHeld: modifiers.contains(.option))
             let chosen = panel.layout.adjusted(for: mode)
             // Let the click finish before the window moves.
             DispatchQueue.main.async {
@@ -362,11 +396,14 @@ final class OverlayController {
                 self.boost()
             }
         }
-        panel.tileButton.onSecondaryClick = { [weak self] in self?.thirdsByDefault.toggle() }
+        panel.tileButton.onSecondaryClick = { [weak self] in
+            guard let self else { return }
+            self.defaultMode = self.defaultMode.next(includingQuarters: self.includesQuarters)
+        }
         panel.tileButton.onHoverChange = { [weak self, weak panel] hovering in
             guard let self, let panel else { return }
             if hovering {
-                self.help.hoverBegan(for: panel, help: ButtonHelp(for: panel.layout, thirdsByDefault: self.thirdsByDefault))
+                self.help.hoverBegan(for: panel, help: self.buttonHelp(panel.layout, isCurrent: panel.tileButton.isCurrent))
             } else {
                 self.help.hoverEnded(for: panel)
             }

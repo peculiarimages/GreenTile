@@ -42,7 +42,13 @@ public enum OverlayPlacement {
     /// The panel frame for the button under `column` (0 red, 1 yellow, 2 green). `trafficLights` is
     /// the rectangle spanning the close and zoom buttons.
     public static func frame(column: Int, trafficLights: CGRect) -> CGRect {
-        let centreX = trafficLights.midX + CGFloat(column - 1) * lightPitch(of: trafficLights)
+        frame(position: Double(column), trafficLights: trafficLights)
+    }
+
+    /// The panel frame for a button centred `position` light pitches right of the red light (0 red,
+    /// 1 yellow, 2 green; the middle quarters sit in between). See `TileSlot.position`.
+    public static func frame(position: Double, trafficLights: CGRect) -> CGRect {
+        let centreX = trafficLights.midX + CGFloat(position - 1) * lightPitch(of: trafficLights)
         return CGRect(x: (centreX - hitSize / 2).rounded(),
                       y: trafficLights.maxY + centreBelow - hitSize / 2,
                       width: hitSize,

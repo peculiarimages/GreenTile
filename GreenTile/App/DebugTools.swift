@@ -359,6 +359,35 @@ enum DebugTools {
         }
         controller.thirdsByDefault = false
 
+        // 14. Resting on the button for 3 s with the bubble up grows it to show the pictures; moving
+        //     away and back starts the clock again.
+        enter(left)
+        pump(pause)
+        let small = bubble.frameForTesting
+        record("the bubble starts small", up() && !bubble.isExpandedForTesting)
+        pump(HelpBubble.expandDelay - 0.6)
+        record("still small just before 3 s of resting", !bubble.isExpandedForTesting)
+        pump(1.0)
+        let large = bubble.frameForTesting
+        record("grown after 3 s of resting", bubble.isExpandedForTesting && large.width > small.width && large.height > small.height,
+               "small \(fmt(small)) large \(fmt(large))")
+        record("the grown bubble keeps its top edge under the button", abs(large.maxY - small.maxY) <= 1)
+        record("the link row is still inside the grown bubble",
+               bubble.frameForTesting.contains(bubble.linkPanelFrameForTesting))
+        leave(left)
+        bubble.hide()
+        record("hiding puts it back to small for next time", !bubble.isExpandedForTesting)
+        enter(left)
+        pump(pause + 1.5)
+        pointer = faraway
+        pump(0.5)
+        enter(left)
+        pump(2.0)
+        record("going away for a moment restarts the 3 s", up() && !bubble.isExpandedForTesting)
+        leave(left)
+        bubble.hide()
+        pointer = faraway
+
         finish()
     }
 
@@ -550,9 +579,12 @@ enum DebugTools {
         // Each button must be centred under its own light, at the size of a traffic light. The
         // lights are measured afresh each time: the clicks below move the window.
         func checkRow(_ label: String, columns: [Int]) {
+            checkRow(label, positions: columns.map(Double.init))
+        }
+        func checkRow(_ label: String, positions: [Double]) {
             guard let lights = trafficLights(of: ax) else { record(label, false, "no traffic lights"); return }
             let actual = panelFramesAbove(window)
-            let expected = columns.map { OverlayPlacement.frame(column: $0, trafficLights: lights) }
+            let expected = positions.map { OverlayPlacement.frame(position: $0, trafficLights: lights) }
                 .sorted { $0.minX < $1.minX }
             let ok = actual.count == expected.count
                 && zip(actual, expected).allSatisfy { ScreenGeometry.framesMatch($0, $1, tolerance: 1) }
@@ -594,6 +626,23 @@ enum DebugTools {
         click("Option-click the right HALF button", column: 2, flags: [.option], expect: .rightThird)
         click("plain click left half", column: 0, flags: [], expect: .leftHalf)
         click("plain click right half", column: 2, flags: [], expect: .rightHalf)
+
+        // --- The button for where the window is now is greyed out, and only that one. ---
+        pump(0.4)
+        func isCurrent(_ column: Int) -> Bool? {
+            controller.panelForTesting(windowNumber: window.windowNumber, column: column)?.tileButton.isCurrent
+        }
+        record("on the right half: the right-half button is greyed out", isCurrent(2) == true)
+        record("on the right half: the left-half button is not", isCurrent(0) == false)
+        click("plain click left half", column: 0, flags: [], expect: .leftHalf)
+        pump(0.4)
+        record("on the left half: the greyed button moves to the left", isCurrent(0) == true && isCurrent(2) == false)
+        held = [.option]
+        pump(0.4)
+        record("Option held (thirds): no third is greyed out for a half",
+               isCurrent(0) == false && isCurrent(1) == false && isCurrent(2) == false)
+        held = []
+        pump(0.4)
 
         // --- Right-click toggles halves/thirds. Events are delivered straight to the button view, so
         //     the real mouse-handling code runs without injecting any system input. ---
@@ -638,6 +687,39 @@ enum DebugTools {
         click("plain click left button (thirds default) = left third", column: 0, flags: [], expect: .leftThird)
         click("plain click middle button (thirds default) = center third", column: 1, flags: [], expect: .centerThird)
         rightClick("right-click restores halves", expectingColumns: [0, 2])
+
+        // --- With quarters included, right-clicks go halves, quarters, thirds, halves. ---
+        controller.includesQuarters = true
+        pump(0.4)
+        let quarterPositions = TileMode.quarters.slots.map(\.position)
+        func rightClickTo(_ label: String, positions: [Double]) {
+            guard let panel = controller.panelForTesting(windowNumber: window.windowNumber, column: 0),
+                  let up = event(.rightMouseUp, on: panel) else { record(label, false, "no button"); return }
+            panel.tileButton.rightMouseUp(with: up)
+            pump(0.4)
+            checkRow(label, positions: positions)
+        }
+        rightClickTo("quarters on: first right-click gives four buttons", positions: quarterPositions)
+        record("default mode is now quarters", controller.defaultMode == .quarters)
+        click("left quarter button", column: 0, flags: [], expect: .leftQuarter)
+        click("center-left quarter button", column: 4, flags: [], expect: .centerLeftQuarter)
+        click("center-right quarter button", column: 5, flags: [], expect: .centerRightQuarter)
+        click("right quarter button", column: 2, flags: [], expect: .rightQuarter)
+        pump(0.4)
+        record("on the right quarter: that button is greyed out",
+               controller.panelForTesting(windowNumber: window.windowNumber, column: 2)?.tileButton.isCurrent == true)
+        held = [.option]
+        pump(0.4)
+        checkRow("Option held while quarters are the default: halves", columns: [0, 2])
+        held = []
+        pump(0.4)
+        rightClickTo("second right-click gives thirds", positions: [0, 1, 2])
+        rightClickTo("third right-click goes back to halves", positions: [0, 2])
+        rightClickTo("quarters again", positions: quarterPositions)
+        controller.includesQuarters = false
+        pump(0.4)
+        checkRow("turning quarters off while they show goes back to halves", columns: [0, 2])
+        record("default mode is halves after turning quarters off", controller.defaultMode == .halves)
 
         // --- A real left-button mouse-up event with Option held, delivered to the left button. ---
         if let panel = controller.panelForTesting(windowNumber: window.windowNumber, column: 0),
@@ -778,9 +860,12 @@ enum DebugTools {
             ("dark", .darkAqua, NSColor(white: 0.17, alpha: 1)),
         ]
         let side = OverlayPlacement.hitSize
-        let layouts: [TileLayout] = [.leftHalf, .rightHalf, .leftThird, .centerThird]
-        // The last row is a background window's buttons (muted).
-        let states: [(hover: Bool, press: Bool, muted: Bool)] = [(false, false, false), (true, false, false), (false, true, false), (false, false, true)]
+        let layouts: [TileLayout] = [.leftHalf, .rightHalf, .leftThird, .centerThird, .leftQuarter, .centerRightQuarter]
+        // The fourth row is a background window's buttons (muted); the last two are greyed out (the
+        // window is already there), as is and hovered.
+        let states: [(hover: Bool, press: Bool, muted: Bool, current: Bool)] = [
+            (false, false, false, false), (true, false, false, false), (false, true, false, false),
+            (false, false, true, false), (false, false, false, true), (true, false, false, true)]
         for style in styles {
             let sheet = NSView(frame: CGRect(x: 0, y: 0, width: CGFloat(layouts.count) * (side + 6) + 6,
                                              height: CGFloat(states.count) * (side + 6) + 6))
@@ -790,7 +875,7 @@ enum DebugTools {
             for (row, state) in states.enumerated() {
                 for (column, layout) in layouts.enumerated() {
                     let button = TileButton(layout: layout)
-                    button.setPreviewState(hovering: state.hover, pressed: state.press)
+                    button.setPreviewState(hovering: state.hover, pressed: state.press, current: state.current)
                     button.alphaValue = state.muted ? CGFloat(ButtonColors.backgroundOpacity) : 1
                     button.frame = CGRect(x: 6 + CGFloat(column) * (side + 6), y: 6 + CGFloat(row) * (side + 6),
                                           width: side, height: side)
@@ -808,8 +893,9 @@ enum DebugTools {
             ("dark", .darkAqua, NSColor(white: 0.17, alpha: 1)),
         ]
         for style in styles {
-            for (layout, thirdsByDefault) in [(TileLayout.leftHalf, false), (.centerThird, true)] {
-                let bubble = HelpBubbleView(help: ButtonHelp(for: layout, thirdsByDefault: thirdsByDefault))
+            for (layout, thirdsByDefault, expanded) in [(TileLayout.leftHalf, false, false), (.centerThird, true, false),
+                                                        (.leftHalf, false, true)] {
+                let bubble = HelpBubbleView(help: ButtonHelp(for: layout, thirdsByDefault: thirdsByDefault), expanded: expanded)
                 let margin: CGFloat = 12
                 let host = NSView(frame: CGRect(x: 0, y: 0, width: bubble.preferredSize.width + 2 * margin,
                                                 height: bubble.preferredSize.height + 2 * margin))
@@ -822,7 +908,7 @@ enum DebugTools {
                 let link = bubble.makeLinkView()
                 link.frame = bubble.footerRect.offsetBy(dx: margin, dy: margin)
                 host.addSubview(link)
-                writePNG(of: host, scale: 4, to: directory.appendingPathComponent("help-\(layout.rawValue)-\(style.name).png"))
+                writePNG(of: host, scale: 4, to: directory.appendingPathComponent("help-\(layout.rawValue)\(expanded ? "-expanded" : "")-\(style.name).png"))
             }
         }
     }
@@ -889,7 +975,7 @@ enum DebugTools {
                 // Place each button exactly where the app would.
                 for slot in mode.slots {
                     let button = TileButton(layout: slot.layout)
-                    button.frame = OverlayPlacement.frame(column: slot.column, trafficLights: mockLights)
+                    button.frame = OverlayPlacement.frame(position: slot.position, trafficLights: mockLights)
                     corner.addSubview(button)
                 }
 

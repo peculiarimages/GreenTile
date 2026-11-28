@@ -17,6 +17,16 @@ final class TileButton: NSView {
             needsDisplay = true
         }
     }
+    /// Whether the window is already on this button's tile. The button is then drawn greyed out
+    /// (grey instead of green, and fainter); a click still works and puts the window back exactly.
+    var isCurrent = false {
+        didSet {
+            guard isCurrent != oldValue else { return }
+            setAccessibilityValue(isCurrent ? "current position" : nil)
+            needsDisplay = true
+        }
+    }
+
     /// Called on a click, with the modifier keys held at that moment (Option flips halves/thirds).
     var onClick: ((NSEvent.ModifierFlags) -> Void)?
     /// Called on a right-click (or Control-click): switches between halves and thirds.
@@ -94,9 +104,10 @@ final class TileButton: NSView {
 
     #if DEBUG
     /// Lets the preview render show the hover and pressed looks without a real pointer.
-    func setPreviewState(hovering: Bool, pressed: Bool) {
+    func setPreviewState(hovering: Bool, pressed: Bool, current: Bool = false) {
         isHovering = hovering
         isPressed = pressed
+        isCurrent = current
     }
     #endif
 
@@ -106,6 +117,25 @@ final class TileButton: NSView {
         // Hovering darkens the button a little and pressing a little more, as the system's do.
         let shade: CGFloat = isPressed ? 0.17 : (isHovering ? 0.07 : 0)
         func tone(_ color: NSColor) -> NSColor { color.blended(withFraction: shade, of: .black) ?? color }
+
+        // Greyed out when the window is already there: the whole button is drawn fainter, and grey
+        // takes the place of green.
+        // (One transparency layer, so the parts do not show through each other.)
+        let context = NSGraphicsContext.current?.cgContext
+        if isCurrent, let context {
+            context.saveGState()
+            context.setAlpha(ButtonPalette.currentAlpha)
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
+        defer {
+            if isCurrent, let context {
+                context.endTransparencyLayer()
+                context.restoreGState()
+            }
+        }
+        let outline = isCurrent ? ButtonPalette.currentOutline : ButtonPalette.outline
+        let fillTop = isCurrent ? ButtonPalette.currentFillTop : ButtonPalette.fillTop
+        let fillBottom = isCurrent ? ButtonPalette.currentFillBottom : ButtonPalette.fillBottom
 
         // The circle sits in the middle of the (larger) click area, nudged a little (this view is
         // flipped, so a negative offset is up on screen).
@@ -126,7 +156,7 @@ final class TileButton: NSView {
             shadow.shadowOffset = NSSize(width: 0, height: -0.6)
             shadow.set()
         }
-        tone(ButtonPalette.outline).setFill()
+        tone(outline).setFill()
         outerPath.fill()
         NSGraphicsContext.restoreGraphicsState()
 
@@ -138,7 +168,7 @@ final class TileButton: NSView {
         let slot = layout.slot
         let green = CGRect(x: inner.minX + slot.minX * inner.width, y: inner.minY,
                            width: slot.width * inner.width, height: inner.height)
-        NSGradient(starting: tone(ButtonPalette.fillTop), ending: tone(ButtonPalette.fillBottom))?.draw(in: green, angle: 90)
+        NSGradient(starting: tone(fillTop), ending: tone(fillBottom))?.draw(in: green, angle: 90)
 
         // 3. Gloss: a faint light fading out over the top half, like the system buttons. It is
         //    left off while pressed, when the button looks pushed in.

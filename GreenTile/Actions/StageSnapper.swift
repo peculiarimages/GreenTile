@@ -241,11 +241,21 @@ final class StageSnapper {
 }
 
 /// GreenTile's icon, shown for a moment in the middle of a window that GreenTile has just put back
-/// on its tile, so it is clear the move was GreenTile's doing and not the app's or macOS's.
+/// on its tile, so it is clear the move was GreenTile's doing and not the app's or macOS's. The
+/// whole window is shaded (25% black) under the icon while it is up, and both fade in and
+/// out over a fifth of a second.
 final class SnapBadge {
     static let size: CGFloat = 192
+    /// How dark the shade over the window is.
+    static let shadeAlpha: CGFloat = 0.25
+    /// The fade in, and the fade out.
+    static let fadeDuration: TimeInterval = 0.2
+    /// How long the badge is fully up between the two fades.
+    static let holdDuration: TimeInterval = 1.5
 
     private let panel: NSPanel
+    private let shade = NSView()
+    private let image: NSImageView
     private var generation = 0
 
     init() {
@@ -262,8 +272,7 @@ final class SnapBadge {
         // The artwork at the full size it was made at, so it stays sharp at this size on a Retina
         // screen. It is the icon's rounded square without the icon's transparent margin, so it is
         // drawn inset by that margin (100 of 1024) to look the same size as the app icon would.
-        let inset = Self.size * 100 / 1024
-        let image = NSImageView(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size).insetBy(dx: inset, dy: inset))
+        image = NSImageView(frame: .zero)
         image.image = NSImage(named: "SnapBadge") ?? NSApp.applicationIconImage
         image.imageScaling = .scaleProportionallyUpOrDown
         image.wantsLayer = true
@@ -274,28 +283,35 @@ final class SnapBadge {
             shadow.shadowOffset = NSSize(width: 0, height: -2)
             return shadow
         }()
+        shade.wantsLayer = true
+        shade.layer?.backgroundColor = NSColor.black.withAlphaComponent(Self.shadeAlpha).cgColor
+        shade.autoresizingMask = [.width, .height]
         let content = NSView(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
+        content.addSubview(shade)
         content.addSubview(image)
         panel.contentView = content
     }
 
-    /// Fades the icon in at the centre of `frame` (AppKit screen coordinates), holds it, fades it out.
+    /// Shades `frame` (the window's tile, AppKit screen coordinates) and puts the icon in its
+    /// middle, fading both in, holding them, and fading them out.
     func show(centeredIn frame: CGRect) {
         generation += 1
         let mine = generation
-        let side = Self.size
-        panel.setFrame(NSRect(x: frame.midX - side / 2, y: frame.midY - side / 2, width: side, height: side),
-                       display: false)
+        panel.setFrame(frame, display: false)
+        shade.frame = CGRect(origin: .zero, size: frame.size)
+        let side = Self.size, inset = side * 100 / 1024
+        image.frame = CGRect(x: (frame.width - side) / 2, y: (frame.height - side) / 2, width: side, height: side)
+            .insetBy(dx: inset, dy: inset).integral
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
+            context.duration = Self.fadeDuration
             panel.animator().alphaValue = 1
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fadeDuration + Self.holdDuration) { [weak self] in
             guard let self, self.generation == mine else { return }
             NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.4
+                context.duration = Self.fadeDuration
                 self.panel.animator().alphaValue = 0
             }, completionHandler: { [weak self] in
                 guard let self, self.generation == mine else { return }

@@ -34,6 +34,13 @@ enum ButtonPalette {
                        blue: channel(base.blue, glossLift.blue), alpha: 1)
     }
 
+    /// A greyed-out button (the window is already on its tile): mid grey in place of the green,
+    /// a grey rim, and the whole button drawn at this opacity.
+    static let currentAlpha: CGFloat = 0.55
+    static let currentFillTop = NSColor(white: 0.70, alpha: 1)
+    static let currentFillBottom = NSColor(white: 0.58, alpha: 1)
+    static let currentOutline = NSColor(white: 0.42, alpha: 1)
+
     /// The white half is white at the top and a touch grey at the bottom, to match the same light.
     static let whiteTop = NSColor.white
     static let whiteBottom = NSColor(srgbRed: 0.88, green: 0.90, blue: 0.88, alpha: 1)

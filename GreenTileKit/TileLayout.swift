@@ -5,6 +5,7 @@ import CoreGraphics
 public enum TileLayout: String, CaseIterable, Sendable {
     case leftHalf, rightHalf
     case leftThird, centerThird, rightThird
+    case leftQuarter, centerLeftQuarter, centerRightQuarter, rightQuarter
 
     /// Which column of how many this layout occupies.
     private var grid: (column: Int, columns: Int) {
@@ -14,6 +15,10 @@ public enum TileLayout: String, CaseIterable, Sendable {
         case .leftThird: return (0, 3)
         case .centerThird: return (1, 3)
         case .rightThird: return (2, 3)
+        case .leftQuarter: return (0, 4)
+        case .centerLeftQuarter: return (1, 4)
+        case .centerRightQuarter: return (2, 4)
+        case .rightQuarter: return (3, 4)
         }
     }
 
@@ -24,6 +29,10 @@ public enum TileLayout: String, CaseIterable, Sendable {
         case .leftThird: return "Tile Left Third"
         case .centerThird: return "Tile Center Third"
         case .rightThird: return "Tile Right Third"
+        case .leftQuarter: return "Tile Left Quarter"
+        case .centerLeftQuarter: return "Tile Center-Left Quarter"
+        case .centerRightQuarter: return "Tile Center-Right Quarter"
+        case .rightQuarter: return "Tile Right Quarter"
         }
     }
 
@@ -35,10 +44,27 @@ public enum TileLayout: String, CaseIterable, Sendable {
         case .leftThird: return "left third"
         case .centerThird: return "center third"
         case .rightThird: return "right third"
+        case .leftQuarter: return "left quarter"
+        case .centerLeftQuarter: return "center-left quarter"
+        case .centerRightQuarter: return "center-right quarter"
+        case .rightQuarter: return "right quarter"
         }
     }
 
     public var isThird: Bool { grid.columns == 3 }
+    public var isQuarter: Bool { grid.columns == 4 }
+
+    /// How many equal columns the display is split into for this layout (2, 3 or 4).
+    public var columns: Int { grid.columns }
+
+    /// The row of buttons this layout belongs to.
+    public var mode: TileMode {
+        switch grid.columns {
+        case 2: return .halves
+        case 3: return .thirds
+        default: return .quarters
+        }
+    }
 
     /// The tile in unit space (0...1, origin top-left, y grows downward, matching Accessibility
     /// coordinates). Used to draw the icon.
@@ -68,11 +94,15 @@ public enum TileLayout: String, CaseIterable, Sendable {
     /// What a click on this button should do when `mode` is the one the user means. A button can
     /// still be showing the previous mode for a moment after Option is pressed or released, so the
     /// click is judged by the mode in force at click time rather than by what was drawn.
+    /// The leftmost and rightmost buttons become the leftmost and rightmost tile of that mode; a
+    /// middle button (center third, the two middle quarters) has no counterpart and is left alone.
     public func adjusted(for mode: TileMode) -> TileLayout {
-        switch mode {
-        case .halves: return halfVariant ?? self
-        case .thirds: return thirdVariant ?? self
-        }
+        let siblings = mode.layouts
+        if siblings.contains(self) { return self }
+        let column = grid.column
+        if column == 0 { return siblings.first ?? self }
+        if column == grid.columns - 1 { return siblings.last ?? self }
+        return self
     }
 
     /// The window frame for `area`. Every column edge is computed from the same expression by both
@@ -95,18 +125,26 @@ public enum TileLayout: String, CaseIterable, Sendable {
 /// One button: what it tiles to, and which traffic light it sits under.
 public struct TileSlot: Equatable, Sendable {
     public let layout: TileLayout
-    /// 0 = under the red button, 1 = under the yellow one, 2 = under the green one.
+    /// Which place in the row the button takes, and so which panel shows it: 0 = under the red
+    /// button, 1 = under the yellow one, 2 = under the green one. The two middle quarters, which sit
+    /// between the lights, are 4 and 5 (3 and -1 are the chevrons).
     public let column: Int
+    /// Where the button's centre sits, in traffic-light pitches from the red light: 0 red, 1 yellow,
+    /// 2 green. The middle quarters sit at 2/3 and 4/3, so the four buttons are evenly spread from
+    /// the red light to the green one.
+    public let position: Double
 
-    public init(layout: TileLayout, column: Int) {
+    public init(layout: TileLayout, column: Int, position: Double? = nil) {
         self.layout = layout
         self.column = column
+        self.position = position ?? Double(column)
     }
 }
 
-/// Which set of buttons is showing: two halves normally, three thirds while Option is held.
-public enum TileMode: CaseIterable, Sendable {
-    case halves, thirds
+/// Which set of buttons is showing: two halves normally, three thirds while Option is held, and
+/// four quarters when the quarter option is on and a right-click has picked them.
+public enum TileMode: String, CaseIterable, Sendable {
+    case halves, thirds, quarters
 
     /// The halves sit under the red and green buttons (the yellow one is left clear); the thirds
     /// sit under all three.
@@ -118,6 +156,26 @@ public enum TileMode: CaseIterable, Sendable {
             return [TileSlot(layout: .leftThird, column: 0),
                     TileSlot(layout: .centerThird, column: 1),
                     TileSlot(layout: .rightThird, column: 2)]
+        case .quarters:
+            // Like the thirds, the outer buttons sit under red and green; the middle is split in
+            // two, so two buttons sit either side of the yellow one instead of one under it.
+            return [TileSlot(layout: .leftQuarter, column: 0),
+                    TileSlot(layout: .centerLeftQuarter, column: 4, position: 2.0 / 3.0),
+                    TileSlot(layout: .centerRightQuarter, column: 5, position: 4.0 / 3.0),
+                    TileSlot(layout: .rightQuarter, column: 2)]
+        }
+    }
+
+    /// "halves", "thirds" or "quarters", for the help text.
+    public var name: String { rawValue }
+
+    /// The row a right-click switches to: halves, then quarters when they are included, then
+    /// thirds, then back to halves.
+    public func next(includingQuarters: Bool) -> TileMode {
+        switch self {
+        case .halves: return includingQuarters ? .quarters : .thirds
+        case .quarters: return .thirds
+        case .thirds: return .halves
         }
     }
 
@@ -126,7 +184,14 @@ public enum TileMode: CaseIterable, Sendable {
     /// The mode in force: halves or thirds as chosen with a right-click (`thirdsByDefault`), turned
     /// over while Option is held.
     public static func effective(thirdsByDefault: Bool, optionHeld: Bool) -> TileMode {
-        thirdsByDefault != optionHeld ? .thirds : .halves
+        effective(default: thirdsByDefault ? .thirds : .halves, optionHeld: optionHeld)
+    }
+
+    /// The mode in force for a default row chosen with right-clicks: Option turns halves into
+    /// thirds, and thirds or quarters into halves, while it is held.
+    public static func effective(default mode: TileMode, optionHeld: Bool) -> TileMode {
+        guard optionHeld else { return mode }
+        return mode == .halves ? .thirds : .halves
     }
 }
 
@@ -157,7 +222,7 @@ extension TileLayout {
     /// centre third. Used when a window is dragged in from Stage Manager's strip, where the drop
     /// point says which side the user wants.
     public func dropped(atX x: CGFloat, in area: CGRect) -> TileLayout {
-        let siblings: [TileLayout] = isThird ? [.leftThird, .centerThird, .rightThird] : [.leftHalf, .rightHalf]
+        let siblings = mode.layouts
         guard area.width > 0 else { return self }
         let column = Int(((x - area.minX) / area.width * CGFloat(siblings.count)).rounded(.down))
         return siblings[min(max(column, 0), siblings.count - 1)]

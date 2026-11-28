@@ -92,8 +92,44 @@ final class HelpLinkPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+/// The pictures an expanded help bubble shows: the demo animation, and a still example for the kind
+/// of button. Loaded from the app's resources once, on first use.
+enum HelpMedia {
+    /// Width the pictures are drawn at, in points.
+    static let width: CGFloat = 330
+    static let demo: NSImage? = image("demo", "gif")
+    private static var examples: [String: NSImage] = [:]
+
+    static func example(_ name: String?) -> NSImage? {
+        guard let name else { return nil }
+        if let cached = examples[name] { return cached }
+        let loaded = image(name, "png")
+        examples[name] = loaded
+        return loaded
+    }
+
+    private static func image(_ name: String, _ ext: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: ext).flatMap(NSImage.init(contentsOf:))
+    }
+
+    /// An image view for `image` at `width`, keeping its proportions, with rounded corners. GIFs
+    /// play.
+    static func view(for image: NSImage, width: CGFloat) -> NSImageView {
+        let ratio = image.size.width > 0 ? image.size.height / image.size.width : 0
+        let view = NSImageView(frame: CGRect(x: 0, y: 0, width: width, height: (width * ratio).rounded()))
+        view.image = image
+        view.imageScaling = .scaleProportionallyUpOrDown
+        view.animates = true
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 5
+        view.layer?.masksToBounds = true
+        return view
+    }
+}
+
 /// The contents of the help bubble: a bold name, what a click does, a quieter hint line, and, after
-/// two blank lines, room for the link row.
+/// two blank lines, room for the link row. Expanded (the pointer has rested a while), the demo
+/// animation and an example picture come between the text and the link row.
 final class HelpBubbleView: NSVisualEffectView {
     private(set) var preferredSize: CGSize = .zero
     /// Where the link row goes, in this view's coordinates (y up).
@@ -101,7 +137,14 @@ final class HelpBubbleView: NSVisualEffectView {
     /// The last line of text, in this view's coordinates.
     private(set) var lastTextFrame: CGRect = .zero
 
-    init(help: ButtonHelp) {
+    /// Whether the pictures are showing.
+    let isExpanded: Bool
+
+    init(help: ButtonHelp, expanded: Bool = false) {
+        let pictures: [NSImageView] = expanded
+            ? [HelpMedia.demo, HelpMedia.example(help.example)].compactMap { $0 }.map { HelpMedia.view(for: $0, width: HelpMedia.width) }
+            : []
+        isExpanded = !pictures.isEmpty
         super.init(frame: .zero)
         material = .toolTip
         blendingMode = .behindWindow
@@ -118,8 +161,12 @@ final class HelpBubbleView: NSVisualEffectView {
         let blankLines: CGFloat = 2
         let linkGap = blankLines * lineHeight
         let footerHeight = HelpLinkView.iconSide
-        let textWidth = max(labels.map { $0.intrinsicContentSize.width }.max() ?? 0, HelpLinkView.preferredWidth)
+        let pictureGap: CGFloat = 8
+        let picturesWidth = pictures.isEmpty ? 0 : HelpMedia.width
+        let picturesHeight = pictures.reduce(CGFloat(0)) { $0 + $1.frame.height + pictureGap }
+        let textWidth = max(labels.map { $0.intrinsicContentSize.width }.max() ?? 0, HelpLinkView.preferredWidth, picturesWidth)
         let textHeight = labels.reduce(CGFloat(0)) { $0 + $1.intrinsicContentSize.height } + spacing * CGFloat(labels.count - 1)
+            + picturesHeight
         // A few points of slack: a text field clips its last glyph if its frame is exactly as wide as
         // the measured text.
         let size = CGSize(width: ceil(textWidth) + 2 * padX + 6,
@@ -137,6 +184,14 @@ final class HelpBubbleView: NSVisualEffectView {
             y -= spacing
         }
         lastTextFrame = labels[2].frame
+        // The pictures, under the text, each with a gap above it.
+        y += spacing
+        for picture in pictures {
+            y -= pictureGap + picture.frame.height
+            picture.frame.origin = CGPoint(x: padX + 2, y: y)
+            addSubview(picture)
+        }
+        if let last = pictures.last { lastTextFrame = last.frame }
         // The text fields draw their glyphs 2 pt in from their frames: line the link row up with them.
         footerRect = CGRect(x: padX + 2, y: padY, width: size.width - 2 * padX - 2, height: footerHeight)
     }
@@ -186,6 +241,9 @@ final class HelpBubble {
     static let switchDelay: TimeInterval = 0.12
     /// How long the pointer may stay away from both the bubble and its button before it hides.
     static let awayDelay: TimeInterval = 2
+    /// How long the pointer must rest on the button (or the bubble) with the bubble up before the
+    /// bubble grows to show the demo animation and an example picture.
+    static let expandDelay: TimeInterval = 3
 
     private let window: NSPanel
     /// The clickable link row over the foot of the bubble.
@@ -193,6 +251,10 @@ final class HelpBubble {
     private var pending: DispatchWorkItem?
     private var watcher: Timer?
     private var awaySince: CFTimeInterval?
+    /// Since when the pointer has stayed on the button or the bubble with the bubble up.
+    private var restingSince: CFTimeInterval?
+    /// Whether the bubble has grown to show the pictures.
+    private(set) var isExpanded = false
     /// The button panel the bubble is for, from when it is scheduled until it is hidden.
     private weak var owner: ButtonPanel?
     /// The text on show, for the self-test.
@@ -264,7 +326,7 @@ final class HelpBubble {
     /// Swaps the text if the bubble is up for `owner` (the button changed under the pointer).
     func refresh(for owner: ButtonPanel, help: ButtonHelp) {
         guard self.owner === owner, window.isVisible, current != help else { return }
-        show(help, for: owner)
+        show(help, for: owner, expanded: isExpanded)
     }
 
     /// Hides the bubble, or, when `owner` is given, only if it belongs to that button.
@@ -275,6 +337,8 @@ final class HelpBubble {
         stopWatching()
         self.owner = nil
         current = nil
+        isExpanded = false
+        restingSince = nil
         window.removeChildWindow(linkPanel)
         linkPanel.orderOut(nil)
         linkPanel.contentView = nil
@@ -301,8 +365,11 @@ final class HelpBubble {
         if linkPanel.parent == nil { window.addChildWindow(linkPanel, ordered: .above) }
     }
 
-    private func show(_ help: ButtonHelp, for owner: ButtonPanel) {
-        let view = HelpBubbleView(help: help)
+    private func show(_ help: ButtonHelp, for owner: ButtonPanel, expanded: Bool = false) {
+        let view = HelpBubbleView(help: help, expanded: expanded)
+        // A fresh bubble (not a grown or updated one) starts the clock for growing.
+        if !expanded { restingSince = CACurrentMediaTime() }
+        isExpanded = expanded
         window.contentView = view
         window.setContentSize(view.preferredSize)
         window.setFrameOrigin(origin(for: view.preferredSize, below: owner.frame))
@@ -347,11 +414,20 @@ final class HelpBubble {
         let pointer = pointerLocation()
         let onBubble = window.frame.insetBy(dx: -2, dy: -2).contains(pointer)
         let onButton = owner?.frame.contains(pointer) ?? false
+        let now = CACurrentMediaTime()
         if onBubble || onButton {
             awaySince = nil
+            // Resting long enough: grow to show the pictures.
+            if let since = restingSince {
+                if !isExpanded, now - since >= Self.expandDelay, let help = current, let owner {
+                    show(help, for: owner, expanded: true)
+                }
+            } else {
+                restingSince = now
+            }
             return
         }
-        let now = CACurrentMediaTime()
+        restingSince = nil
         if let since = awaySince {
             if now - since >= Self.awayDelay { hide() }
         } else {
@@ -374,6 +450,7 @@ final class HelpBubble {
     var windowNumberForTesting: Int { window.windowNumber }
     var frameForTesting: CGRect { window.frame }
     var isShowingForTesting: Bool { window.isVisible }
+    var isExpandedForTesting: Bool { isExpanded }
     var linkPanelFrameForTesting: CGRect { linkPanel.frame }
     var linkPanelWindowNumberForTesting: Int { linkPanel.windowNumber }
     var isLinkRowShowingForTesting: Bool { linkPanel.isVisible }

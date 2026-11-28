@@ -7,6 +7,9 @@ public struct ButtonHelp: Equatable, Sendable {
     public let detail: String
     /// How to get the other row of buttons, which depends on what is showing and why.
     public let hint: String
+    /// The example picture shown, with the demo animation, once the pointer has rested on the
+    /// button for a while (a resource name without extension), if there is one for this button.
+    public let example: String?
 
     /// Help for the chevron that sends a window to the display beside this one.
     /// - Parameters:
@@ -16,22 +19,40 @@ public struct ButtonHelp: Equatable, Sendable {
         title = side == .left ? "Move to Left Display" : "Move to Right Display"
         detail = "Sends this window to \(name)"
         hint = "Keeps its size and place in proportion"
+        example = "how-two-displays"
     }
 
     /// - Parameters:
     ///   - layout: the button's layout.
     ///   - thirdsByDefault: whether thirds are the default row (chosen with a right-click).
     public init(for layout: TileLayout, thirdsByDefault: Bool) {
+        self.init(for: layout, defaultMode: thirdsByDefault ? .thirds : .halves)
+    }
+
+    /// - Parameters:
+    ///   - layout: the button's layout.
+    ///   - defaultMode: the row chosen with right-clicks.
+    ///   - includesQuarters: whether right-clicks also offer quarters.
+    ///   - isCurrent: whether the window is already on this tile (the button is greyed out).
+    public init(for layout: TileLayout, defaultMode: TileMode, includesQuarters: Bool = false, isCurrent: Bool = false) {
         title = layout.title
-        detail = "Fills the \(layout.region) of this screen"
+        detail = isCurrent ? "This window already fills the \(layout.region)" : "Fills the \(layout.region) of this screen"
+        switch layout.mode {
+        case .halves: example = "how-halves"
+        case .thirds: example = "how-thirds"
+        case .quarters: example = nil
+        }
 
         // Option turns the default row over, so it is being held exactly when the row on show
         // (the one this button belongs to) differs from the default.
-        let optionHeld = layout.isThird != thirdsByDefault
-        if optionHeld {
-            hint = "Release \u{2325} to go back to \(thirdsByDefault ? "thirds" : "halves")"
+        if layout.mode != defaultMode {
+            hint = "Release \u{2325} to go back to \(defaultMode.name)"
         } else {
-            hint = "Hold \u{2325} or right-click for \(layout.isThird ? "halves" : "thirds")"
+            let withOption = TileMode.effective(default: defaultMode, optionHeld: true)
+            let next = defaultMode.next(includingQuarters: includesQuarters)
+            hint = withOption == next
+                ? "Hold \u{2325} or right-click for \(next.name)"
+                : "Hold \u{2325} for \(withOption.name), right-click for \(next.name)"
         }
     }
 }

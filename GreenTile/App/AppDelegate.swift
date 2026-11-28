@@ -7,6 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum Key {
         static let enabled = "enabled"
         static let thirdsByDefault = "thirdsByDefault"
+        /// The right-click row (halves, thirds or quarters). Older versions stored only
+        /// `thirdsByDefault`, which is still read when this is missing and kept in step.
+        static let defaultMode = "defaultMode"
+        static let includeQuarters = "includeQuarters"
         static let keepTilesInStageManager = "keepTilesInStageManager"
         static let snapDraggedTiles = "snapDraggedTiles"
         static let keepTilesAcrossDisplays = "keepTilesAcrossDisplays"
@@ -33,13 +37,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.register(defaults: [Key.enabled: true, Key.thirdsByDefault: false,
                                                   Key.keepTilesInStageManager: true,
                                                   Key.keepTilesAcrossDisplays: true,
-                                                  Key.snapDraggedTiles: true])
+                                                  Key.snapDraggedTiles: true, Key.includeQuarters: false])
         overlay.isEnabled = UserDefaults.standard.bool(forKey: Key.enabled)
-        overlay.thirdsByDefault = UserDefaults.standard.bool(forKey: Key.thirdsByDefault)
+        overlay.includesQuarters = UserDefaults.standard.bool(forKey: Key.includeQuarters)
+        if let stored = UserDefaults.standard.string(forKey: Key.defaultMode).flatMap(TileMode.init(rawValue:)),
+           stored != .quarters || overlay.includesQuarters {
+            overlay.defaultMode = stored
+        } else {
+            overlay.thirdsByDefault = UserDefaults.standard.bool(forKey: Key.thirdsByDefault)
+        }
         overlay.keepsTilesInStageManager = UserDefaults.standard.bool(forKey: Key.keepTilesInStageManager)
         overlay.keepsTilesAcrossDisplays = UserDefaults.standard.bool(forKey: Key.keepTilesAcrossDisplays)
         overlay.snapsDraggedTiles = UserDefaults.standard.bool(forKey: Key.snapDraggedTiles)
-        overlay.onThirdsByDefaultChange = { UserDefaults.standard.set($0, forKey: Key.thirdsByDefault) }
+        overlay.onDefaultModeChange = { mode in
+            UserDefaults.standard.set(mode.rawValue, forKey: Key.defaultMode)
+            UserDefaults.standard.set(mode == .thirds, forKey: Key.thirdsByDefault)
+        }
         let stored = UserDefaults.standard.dictionary(forKey: Key.appStyles) as? [String: String] ?? [:]
         overlay.appStyles = stored.compactMapValues(AppOverlayStyle.init(rawValue:))
         overlay.start()
@@ -115,8 +128,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                  keyEquivalent: "")
         dragged.target = self
         dragged.state = overlay.snapsDraggedTiles ? .on : .off
-        dragged.toolTip = "A tiled window dragged and let go takes the half or third under the pointer (hold ⌘ to leave it where it is)"
+        dragged.toolTip = "A tiled window dragged and let go takes the half, third or quarter under the pointer (hold ⌘ to leave it where it is)"
         menu.addItem(dragged)
+
+        let quarters = NSMenuItem(title: "Include 1/4 Width Option", action: #selector(toggleIncludeQuarters),
+                                  keyEquivalent: "")
+        quarters.target = self
+        quarters.state = overlay.includesQuarters ? .on : .off
+        quarters.toolTip = "The first right-click on the buttons gives four quarter-width buttons, the next one thirds"
+        menu.addItem(quarters)
 
         addAppStyleItems(to: menu)
 
@@ -251,6 +271,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleSnapDraggedTiles() {
         overlay.snapsDraggedTiles.toggle()
         UserDefaults.standard.set(overlay.snapsDraggedTiles, forKey: Key.snapDraggedTiles)
+    }
+
+    @objc private func toggleIncludeQuarters() {
+        overlay.includesQuarters.toggle()
+        UserDefaults.standard.set(overlay.includesQuarters, forKey: Key.includeQuarters)
     }
 
     @MainActor @objc private func checkForUpdate() {
