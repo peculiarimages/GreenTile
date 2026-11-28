@@ -46,6 +46,11 @@ final class OverlayController {
         get { snapper.keepsTilesAcrossDisplays }
         set { snapper.keepsTilesAcrossDisplays = newValue }
     }
+    /// Whether a tiled window dragged within its display takes the tile under the pointer.
+    var snapsDraggedTiles: Bool {
+        get { snapper.snapsDraggedTiles }
+        set { snapper.snapsDraggedTiles = newValue }
+    }
     /// Resizes two side-by-side windows together while ⌘ is held.
     private let edgeLinker = EdgeLinker()
 

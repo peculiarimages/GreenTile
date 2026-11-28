@@ -18,12 +18,19 @@ import GreenTileKit
 ///   to its whole stage, for example) already matches and is left alone.
 /// * A tiled window dragged onto another display lands wherever it is let go; once it has settled
 ///   there, it takes the same tile on that display (a left half becomes the left half there).
-///   Dragged off its tile on the same display, it forgets the tile instead.
+/// * A tiled window picked up by its title bar and let go on the same display takes the tile of the
+///   same size under the pointer, the way a window dragged in from the strip does: a left half let
+///   go over the right half of the display becomes the right half. A resize leaves it alone.
+/// * ⌘ held at any point while a window is dragged (or Shift held when letting go) leaves it where
+///   it is dropped, whichever kind of drag it was: within the display, onto another display, or in
+///   from the strip. It then forgets its tile.
 final class StageSnapper {
     /// Off means Stage Manager arrivals are only remembered, never moved.
     var isEnabled = true
     /// Off means a tiled window dragged to another display stays where it is dropped.
     var keepsTilesAcrossDisplays = true
+    /// Off means a tiled window dragged within its display stays where it is dropped.
+    var snapsDraggedTiles = true
     /// Called with the tile's frame (top-left screen coordinates) when a window is put back on it.
     var onSnap: ((CGRect) -> Void)?
 
@@ -53,18 +60,26 @@ final class StageSnapper {
         var start: CGPoint
         var end: CGPoint
         var releasedAt: CFTimeInterval?
+        /// Whether the window should stay where it is dropped: ⌘ was held at some point during the
+        /// drag, or ⌘ or Shift when the pointer let go.
+        var leavesFree = false
     }
 
     /// The drag in progress, or the last one let go.
     private var drag: Drag?
     /// How far the pointer must travel for a press to count as a drag rather than a click.
     static let dragDistance: CGFloat = 40
+    /// How long after a drag is let go a window it moved may still be snapped to the drop tile
+    /// (counted from the release; the window must also have settled).
+    static let dropWindow: CFTimeInterval = 1.5
 
     private var seen: [CGWindowID: Seen] = [:]
     /// A window's tile and the display (index into `Display.all()`) it was on.
     private struct Remembered {
         let layout: Tile
         let display: Int
+        /// Where the window was when its tile was read.
+        let bounds: CGRect
     }
 
     private var remembered: [CGWindowID: Remembered] = [:]
@@ -109,12 +124,28 @@ final class StageSnapper {
             let current = TileLayout.matching(window.bounds, in: displays[index].usable, gap: WindowActions.tileGap)
                 .map(Tile.layout)
                 ?? WindowActions.placedTile(of: window.id, at: window.bounds, in: displays[index].usable)
-            let found = current.map { Remembered(layout: $0, display: index) }
+            let found = current.map { Remembered(layout: $0, display: index, bounds: window.bounds) }
 
             // Dragged onto another display and let go off any tile: take the old tile there.
             if pending[window.id] == nil, current == nil, keepsTilesAcrossDisplays,
-               let tile = remembered[window.id], tile.display != index {
+               let tile = remembered[window.id], tile.display != index,
+               !dragLeftFree(since: now - Self.dropWindow) {
                 pending[window.id] = Pending(layout: tile.layout, deadline: now + Self.patience)
+            }
+
+            // Picked up by its title bar and let go on the same display: take the tile of the same
+            // size under the pointer.
+            if pending[window.id] == nil, current == nil, snapsDraggedTiles,
+               let tile = remembered[window.id], tile.display == index,
+               let dropX = movedByDrag(from: tile.bounds, to: window.bounds, now: now)?.x {
+                pending[window.id] = Pending(layout: tile.layout.dropped(atX: dropX, in: displays[index].usable),
+                                             deadline: now + Self.patience)
+            }
+
+            // Dragged in from the strip with ⌘ (or Shift) held: leave it where it was dropped.
+            if let arrivedAt = pending[window.id]?.arrivedAt, pending[window.id]?.attempts == 0,
+               dragLeftFree(since: arrivedAt - 1) {
+                pending[window.id] = nil
             }
 
             if var wanted = pending[window.id] {
@@ -162,10 +193,30 @@ final class StageSnapper {
             } else {
                 drag?.end = location
             }
+            if NSEvent.modifierFlags.contains(.command) { drag?.leavesFree = true }
         } else if drag != nil, drag?.releasedAt == nil {
             drag?.end = location
             drag?.releasedAt = now
+            if !NSEvent.modifierFlags.intersection([.command, .shift]).isEmpty { drag?.leavesFree = true }
         }
+    }
+
+    /// Where the pointer let go, if the last drag, let go within the last `dropWindow` seconds
+    /// without ⌘ or Shift, is what moved a window from `before` to `after`.
+    private func movedByDrag(from before: CGRect, to after: CGRect, now: CFTimeInterval) -> CGPoint? {
+        guard let drag, let released = drag.releasedAt, now - released <= Self.dropWindow,
+              !drag.leavesFree else { return nil }
+        let dx = drag.end.x - drag.start.x, dy = drag.end.y - drag.start.y
+        guard (dx * dx + dy * dy).squareRoot() >= Self.dragDistance,
+              TileDrag.isMove(from: before, to: after, start: drag.start, end: drag.end) else { return nil }
+        return drag.end
+    }
+
+    /// Whether a drag let go after `since` asked for the window to stay where it was dropped
+    /// (⌘ or Shift held).
+    private func dragLeftFree(since: CFTimeInterval) -> Bool {
+        guard let drag, let released = drag.releasedAt else { return false }
+        return drag.leavesFree && released >= since
     }
 
     /// Where the pointer let go of a drag that ended around or after `arrival` (Stage Manager can

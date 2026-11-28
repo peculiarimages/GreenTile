@@ -95,3 +95,18 @@ public enum LinkedEdge {
         }
     }
 }
+
+/// Telling a tiled window that was picked up and moved by its title bar from one that was resized,
+/// moved by its app, or rearranged by macOS.
+public enum TileDrag {
+    /// Whether the window went from `before` to `after` by being dragged: it kept its size (within
+    /// `tolerance`), its position changed, the press that started the drag (`start`) was on the
+    /// window where it was, and the pointer let go (`end`) on the window where it is now (within
+    /// `slack`, as the window can trail the pointer a little).
+    public static func isMove(from before: CGRect, to after: CGRect, start: CGPoint, end: CGPoint,
+                              tolerance: CGFloat = 2, slack: CGFloat = 8) -> Bool {
+        guard abs(after.width - before.width) <= tolerance, abs(after.height - before.height) <= tolerance else { return false }
+        guard abs(after.minX - before.minX) > tolerance || abs(after.minY - before.minY) > tolerance else { return false }
+        return before.contains(start) && after.insetBy(dx: -slack, dy: -slack).contains(end)
+    }
+}

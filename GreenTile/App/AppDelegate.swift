@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         static let enabled = "enabled"
         static let thirdsByDefault = "thirdsByDefault"
         static let keepTilesInStageManager = "keepTilesInStageManager"
+        static let snapDraggedTiles = "snapDraggedTiles"
         static let keepTilesAcrossDisplays = "keepTilesAcrossDisplays"
         static let appStyles = "appStyles"
     }
@@ -31,11 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
         UserDefaults.standard.register(defaults: [Key.enabled: true, Key.thirdsByDefault: false,
                                                   Key.keepTilesInStageManager: true,
-                                                  Key.keepTilesAcrossDisplays: true])
+                                                  Key.keepTilesAcrossDisplays: true,
+                                                  Key.snapDraggedTiles: true])
         overlay.isEnabled = UserDefaults.standard.bool(forKey: Key.enabled)
         overlay.thirdsByDefault = UserDefaults.standard.bool(forKey: Key.thirdsByDefault)
         overlay.keepsTilesInStageManager = UserDefaults.standard.bool(forKey: Key.keepTilesInStageManager)
         overlay.keepsTilesAcrossDisplays = UserDefaults.standard.bool(forKey: Key.keepTilesAcrossDisplays)
+        overlay.snapsDraggedTiles = UserDefaults.standard.bool(forKey: Key.snapDraggedTiles)
         overlay.onThirdsByDefaultChange = { UserDefaults.standard.set($0, forKey: Key.thirdsByDefault) }
         let stored = UserDefaults.standard.dictionary(forKey: Key.appStyles) as? [String: String] ?? [:]
         overlay.appStyles = stored.compactMapValues(AppOverlayStyle.init(rawValue:))
@@ -107,6 +110,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         displays.state = overlay.keepsTilesAcrossDisplays ? .on : .off
         displays.toolTip = "A tiled window dragged onto another display takes the same tile there"
         menu.addItem(displays)
+
+        let dragged = NSMenuItem(title: "Snap Dragged Tiles", action: #selector(toggleSnapDraggedTiles),
+                                 keyEquivalent: "")
+        dragged.target = self
+        dragged.state = overlay.snapsDraggedTiles ? .on : .off
+        dragged.toolTip = "A tiled window dragged and let go takes the half or third under the pointer (hold ⌘ to leave it where it is)"
+        menu.addItem(dragged)
 
         addAppStyleItems(to: menu)
 
@@ -236,6 +246,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleKeepTilesAcrossDisplays() {
         overlay.keepsTilesAcrossDisplays.toggle()
         UserDefaults.standard.set(overlay.keepsTilesAcrossDisplays, forKey: Key.keepTilesAcrossDisplays)
+    }
+
+    @objc private func toggleSnapDraggedTiles() {
+        overlay.snapsDraggedTiles.toggle()
+        UserDefaults.standard.set(overlay.snapsDraggedTiles, forKey: Key.snapDraggedTiles)
     }
 
     @MainActor @objc private func checkForUpdate() {

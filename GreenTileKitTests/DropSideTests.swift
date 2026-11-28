@@ -29,3 +29,44 @@ final class DropSideTests: XCTestCase {
         XCTAssertEqual(TileLayout.rightThird.dropped(atX: -960, in: left), .centerThird)
     }
 }
+
+/// A tiled window dragged within its own display takes the tile where it is let go.
+final class TileDragTests: XCTestCase {
+    let tile = CGRect(x: 0, y: 31, width: 1200, height: 1369)
+
+    func testTitleBarDragIsAMove() {
+        let after = tile.offsetBy(dx: 900, dy: 120)
+        XCTAssertTrue(TileDrag.isMove(from: tile, to: after, start: CGPoint(x: 600, y: 45),
+                                      end: CGPoint(x: 1500, y: 165)))
+    }
+
+    func testResizeIsNotAMove() {
+        let after = CGRect(x: 0, y: 31, width: 900, height: 1369)
+        XCTAssertFalse(TileDrag.isMove(from: tile, to: after, start: CGPoint(x: 1199, y: 500),
+                                       end: CGPoint(x: 899, y: 500)))
+    }
+
+    func testWindowThatDidNotMoveIsNotAMove() {
+        XCTAssertFalse(TileDrag.isMove(from: tile, to: tile, start: CGPoint(x: 600, y: 45),
+                                       end: CGPoint(x: 700, y: 45)))
+    }
+
+    func testDragThatStartedElsewhereIsNotThisWindowsMove() {
+        // Another window was dragged; this one moved for some other reason (its app, macOS).
+        let after = tile.offsetBy(dx: 900, dy: 0)
+        XCTAssertFalse(TileDrag.isMove(from: tile, to: after, start: CGPoint(x: 1800, y: 45),
+                                       end: CGPoint(x: 1500, y: 45)))
+    }
+
+    func testPointerLetGoAwayFromTheWindowIsNotThisWindowsMove() {
+        let after = tile.offsetBy(dx: 900, dy: 0)
+        XCTAssertFalse(TileDrag.isMove(from: tile, to: after, start: CGPoint(x: 600, y: 45),
+                                       end: CGPoint(x: 300, y: 45)))
+    }
+
+    func testDroppedPointPicksTheTile() {
+        let area = CGRect(x: 0, y: 31, width: 2400, height: 1369)
+        XCTAssertEqual(Tile.layout(.leftHalf).dropped(atX: 1700, in: area), .layout(.rightHalf))
+        XCTAssertEqual(Tile.layout(.rightThird).dropped(atX: 1100, in: area), .layout(.centerThird))
+    }
+}

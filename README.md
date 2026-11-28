@@ -117,9 +117,16 @@ the outline is that green with 33% black added (`#448929`).
   neighbour. Both keep the new split as their tile, so Stage Manager snap-back keeps it too.
   Without ⌘, resizing works as usual.
 - **Dragging to another display:** drag a tiled window onto another display and, once you let go,
-  it takes the same tile there: a left half becomes the left half of the new display. Drag it off its
-  tile on the same display and it stays where you put it (and is no longer treated as tiled). Switch
-  it off with "Keep Tiles Across Displays" in the menu-bar menu. The same icon shows when it snaps.
+  it takes the same tile there: a left half becomes the left half of the new display. Switch it off
+  with "Keep Tiles Across Displays" in the menu-bar menu. The same icon shows when it snaps.
+- **Dragging within a display:** pick up a tiled window by its title bar and let go anywhere on the
+  same display (or the same Stage Manager stage) and it takes the tile of the same size under the
+  pointer, just like a window dragged in from the strip: a left half let go over the right half
+  becomes the right half, a third takes the third it is let go over. Resizing is not affected.
+  Switch it off with "Snap Dragged Tiles" in the menu-bar menu.
+- **Leave a window where you drop it:** hold ⌘ while you drag a whole window (or Shift as you let
+  go) and it stays exactly where you drop it, whether you drag it within the display, onto another
+  display, or in from the Stage Manager strip. It is then no longer treated as tiled.
 
 The buttons hide behind any window that covers theirs, never steal focus when clicked, and follow
 their window as it moves. They work on every display, including displays arranged to the left of
@@ -203,6 +210,10 @@ runs the unit tests for the layout and placement logic.
   half or third of the display's usable area instead.
   A tiled window that settles on a different display than the one its tile was remembered on, and
   off any tile, gets the same tile on its new display, with the same limits.
+  A tiled window that settles on the same display off its tile, with its size unchanged, after a
+  drag that started on it and was let go on it (at least 40 pt, no more than 1.5 s earlier)
+  takes the half or third under the release point, with the same limits. None of these snaps
+  happen when ⌘ was held at any poll during the drag, or ⌘ or Shift when it was let go.
 
 ## Project layout
 
