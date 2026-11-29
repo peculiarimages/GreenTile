@@ -688,7 +688,7 @@ enum DebugTools {
         click("plain click middle button (thirds default) = center third", column: 1, flags: [], expect: .centerThird)
         rightClick("right-click restores halves", expectingColumns: [0, 2])
 
-        // --- With quarters included, right-clicks go halves, quarters, thirds, halves. ---
+        // --- With quarters included, right-clicks go halves, thirds, quarters, halves. ---
         controller.includesQuarters = true
         pump(0.4)
         let quarterPositions = TileMode.quarters.slots.map(\.position)
@@ -699,7 +699,8 @@ enum DebugTools {
             pump(0.4)
             checkRow(label, positions: positions)
         }
-        rightClickTo("quarters on: first right-click gives four buttons", positions: quarterPositions)
+        rightClickTo("quarters on: first right-click gives thirds", positions: [0, 1, 2])
+        rightClickTo("second right-click gives four buttons", positions: quarterPositions)
         record("default mode is now quarters", controller.defaultMode == .quarters)
         click("left quarter button", column: 0, flags: [], expect: .leftQuarter)
         click("center-left quarter button", column: 4, flags: [], expect: .centerLeftQuarter)
@@ -713,8 +714,8 @@ enum DebugTools {
         checkRow("Option held while quarters are the default: halves", columns: [0, 2])
         held = []
         pump(0.4)
-        rightClickTo("second right-click gives thirds", positions: [0, 1, 2])
         rightClickTo("third right-click goes back to halves", positions: [0, 2])
+        rightClickTo("thirds again", positions: [0, 1, 2])
         rightClickTo("quarters again", positions: quarterPositions)
         controller.includesQuarters = false
         pump(0.4)

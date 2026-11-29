@@ -26,7 +26,7 @@ final class OverlayController {
     }
 
     /// The row of buttons shown while Option is not held. A right-click on any button moves it on
-    /// (halves, quarters if they are included, thirds, and round again); Option turns it over while
+    /// (halves, thirds, quarters if they are included, and round again); Option turns it over while
     /// it is held.
     var defaultMode: TileMode = .halves {
         didSet {
@@ -43,19 +43,32 @@ final class OverlayController {
         set { defaultMode = newValue ? .thirds : .halves }
     }
 
-    /// Whether right-clicks offer a row of four quarter-width buttons too. The first right-click
-    /// from halves then gives quarters, the next thirds.
-    var includesQuarters = false {
+    /// When right-clicks also offer a row of four quarter-width buttons (after the thirds):
+    /// automatically on displays at least 4K wide, always, or never. Judged per display.
+    var quarterOption: QuarterOption = .automatic {
         didSet {
-            guard includesQuarters != oldValue else { return }
-            if !includesQuarters, defaultMode == .quarters { defaultMode = .halves }
+            guard quarterOption != oldValue else { return }
+            if quarterOption == .never, defaultMode == .quarters { defaultMode = .halves }
             boost()
         }
     }
 
+    /// Quarters always (true) or never (false). Used by the self-tests.
+    var includesQuarters: Bool {
+        get { quarterOption == .always }
+        set { quarterOption = newValue ? .always : .never }
+    }
+
+    /// The default row as it applies to a window on a display that does (or does not) offer
+    /// quarters.
+    private func defaultMode(includingQuarters: Bool) -> TileMode {
+        defaultMode.available(includingQuarters: includingQuarters)
+    }
+
     /// The help for a tiling button with `layout`, greyed out (`isCurrent`) or not.
-    private func buttonHelp(_ layout: TileLayout, isCurrent: Bool = false) -> ButtonHelp {
-        ButtonHelp(for: layout, defaultMode: defaultMode, includesQuarters: includesQuarters, isCurrent: isCurrent)
+    private func buttonHelp(_ layout: TileLayout, includesQuarters: Bool, isCurrent: Bool = false) -> ButtonHelp {
+        ButtonHelp(for: layout, defaultMode: defaultMode(includingQuarters: includesQuarters),
+                   includesQuarters: includesQuarters, isCurrent: isCurrent)
     }
 
     /// Whether a window Stage Manager brings into the stage in front goes back on the tile it had.
@@ -239,9 +252,10 @@ final class OverlayController {
         let displayFrames = displays.map(\.frame)
         let primaryHeight = Display.primaryHeight
 
-        // Halves or thirds: the right-click default, turned over while Option is held. The key
-        // state is read directly, so no extra permission is involved.
-        let mode = TileMode.effective(default: defaultMode, optionHeld: modifierFlags().contains(.option))
+        // Halves, thirds or quarters: the right-click default, turned over while Option is held.
+        // The key state is read directly, so no extra permission is involved. Whether quarters are
+        // offered depends on the window's display.
+        let optionHeld = modifierFlags().contains(.option)
 
         // The active window: the frontmost ordinary window of the app in front. Every other window's
         // buttons are drawn half see-through, as the system dims an inactive window's controls.
@@ -265,6 +279,8 @@ final class OverlayController {
             let displayIndex = ScreenGeometry.areaIndex(for: window.bounds, in: displayFrames)
             // The tile the window is on now, if any: its button is greyed out.
             let currentLayout = displayIndex.flatMap { currentTile(of: window, in: displays[$0].usable) }
+            let quarters = quarterOption.includesQuarters(onDisplayPixelWidth: displayIndex.map { displays[$0].pixelWidth } ?? 0)
+            let mode = TileMode.effective(default: defaultMode(includingQuarters: quarters), optionHeld: optionHeld)
             var group: [ButtonPanel] = []
             for slot in mode.slots {
                 let key = SlotKey(window: window.id, column: slot.column)
@@ -272,12 +288,14 @@ final class OverlayController {
                 let panel = panel(for: key, layout: slot.layout)
                 panel.targetWindow = info.element
                 let isCurrent = slot.layout == currentLayout
-                if panel.tileButton.layout != slot.layout || panel.tileButton.isCurrent != isCurrent {
+                if panel.tileButton.layout != slot.layout || panel.tileButton.isCurrent != isCurrent
+                    || panel.includesQuarters != quarters {
                     panel.tileButton.layout = slot.layout
                     panel.tileButton.isCurrent = isCurrent
+                    panel.includesQuarters = quarters
                     // Option was pressed or released, or the window moved, under a hovering
                     // pointer: update the help.
-                    help.refresh(for: panel, help: buttonHelp(slot.layout, isCurrent: isCurrent))
+                    help.refresh(for: panel, help: buttonHelp(slot.layout, includesQuarters: quarters, isCurrent: isCurrent))
                 }
                 let frame = ScreenGeometry.flip(OverlayPlacement.frame(position: slot.position, trafficLights: lights),
                                                 primaryHeight: primaryHeight)
@@ -388,7 +406,7 @@ final class OverlayController {
             guard let self, let panel, let window = panel.targetWindow else { return }
             // Judge the click by the mode in force right now (Option state included), even if the
             // buttons have not redrawn yet.
-            let mode = TileMode.effective(default: self.defaultMode, optionHeld: modifiers.contains(.option))
+            let mode = TileMode.effective(default: self.defaultMode(includingQuarters: panel.includesQuarters), optionHeld: modifiers.contains(.option))
             let chosen = panel.layout.adjusted(for: mode)
             // Let the click finish before the window moves.
             DispatchQueue.main.async {
@@ -396,14 +414,16 @@ final class OverlayController {
                 self.boost()
             }
         }
-        panel.tileButton.onSecondaryClick = { [weak self] in
-            guard let self else { return }
-            self.defaultMode = self.defaultMode.next(includingQuarters: self.includesQuarters)
+        panel.tileButton.onSecondaryClick = { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            // Move on from the row this window shows, by what its display offers.
+            let quarters = panel.includesQuarters
+            self.defaultMode = self.defaultMode(includingQuarters: quarters).next(includingQuarters: quarters)
         }
         panel.tileButton.onHoverChange = { [weak self, weak panel] hovering in
             guard let self, let panel else { return }
             if hovering {
-                self.help.hoverBegan(for: panel, help: self.buttonHelp(panel.layout, isCurrent: panel.tileButton.isCurrent))
+                self.help.hoverBegan(for: panel, help: self.buttonHelp(panel.layout, includesQuarters: panel.includesQuarters, isCurrent: panel.tileButton.isCurrent))
             } else {
                 self.help.hoverEnded(for: panel)
             }

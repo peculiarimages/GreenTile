@@ -38,9 +38,24 @@ final class QuarterTests: XCTestCase {
     func testRightClicksCycleThroughQuartersOnlyWhenIncluded() {
         XCTAssertEqual(TileMode.halves.next(includingQuarters: false), .thirds)
         XCTAssertEqual(TileMode.thirds.next(includingQuarters: false), .halves)
-        XCTAssertEqual(TileMode.halves.next(includingQuarters: true), .quarters)
-        XCTAssertEqual(TileMode.quarters.next(includingQuarters: true), .thirds)
-        XCTAssertEqual(TileMode.thirds.next(includingQuarters: true), .halves)
+        XCTAssertEqual(TileMode.halves.next(includingQuarters: true), .thirds)
+        XCTAssertEqual(TileMode.thirds.next(includingQuarters: true), .quarters)
+        XCTAssertEqual(TileMode.quarters.next(includingQuarters: true), .halves)
+    }
+
+    func testQuartersFallBackToThirdsWhereNotOffered() {
+        XCTAssertEqual(TileMode.quarters.available(includingQuarters: false), .thirds)
+        XCTAssertEqual(TileMode.quarters.available(includingQuarters: true), .quarters)
+        XCTAssertEqual(TileMode.halves.available(includingQuarters: false), .halves)
+    }
+
+    func testQuarterOptionJudgesByNativeDisplayWidth() {
+        XCTAssertFalse(QuarterOption.automatic.includesQuarters(onDisplayPixelWidth: 2560))
+        XCTAssertFalse(QuarterOption.automatic.includesQuarters(onDisplayPixelWidth: 3839))
+        XCTAssertTrue(QuarterOption.automatic.includesQuarters(onDisplayPixelWidth: 3840))
+        XCTAssertTrue(QuarterOption.automatic.includesQuarters(onDisplayPixelWidth: 5120))
+        XCTAssertTrue(QuarterOption.always.includesQuarters(onDisplayPixelWidth: 1440))
+        XCTAssertFalse(QuarterOption.never.includesQuarters(onDisplayPixelWidth: 6016))
     }
 
     func testOptionTurnsQuartersIntoHalves() {
@@ -69,10 +84,10 @@ final class QuarterTests: XCTestCase {
 
     func testHintsWithQuartersIncluded() {
         XCTAssertEqual(ButtonHelp(for: .leftHalf, defaultMode: .halves, includesQuarters: true).hint,
-                       "Hold \u{2325} for thirds, right-click for quarters")
-        XCTAssertEqual(ButtonHelp(for: .leftQuarter, defaultMode: .quarters, includesQuarters: true).hint,
-                       "Hold \u{2325} for halves, right-click for thirds")
+                       "Hold \u{2325} or right-click for thirds")
         XCTAssertEqual(ButtonHelp(for: .leftThird, defaultMode: .thirds, includesQuarters: true).hint,
+                       "Hold \u{2325} for halves, right-click for quarters")
+        XCTAssertEqual(ButtonHelp(for: .leftQuarter, defaultMode: .quarters, includesQuarters: true).hint,
                        "Hold \u{2325} or right-click for halves")
         XCTAssertEqual(ButtonHelp(for: .leftHalf, defaultMode: .quarters, includesQuarters: true).hint,
                        "Release \u{2325} to go back to quarters")

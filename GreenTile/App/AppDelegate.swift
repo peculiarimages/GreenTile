@@ -10,7 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         /// The right-click row (halves, thirds or quarters). Older versions stored only
         /// `thirdsByDefault`, which is still read when this is missing and kept in step.
         static let defaultMode = "defaultMode"
+        /// 0.1.13 stored an on/off switch here; it is read once as Always/Never if present.
         static let includeQuarters = "includeQuarters"
+        static let quarterOption = "quarterOption"
         static let keepTilesInStageManager = "keepTilesInStageManager"
         static let snapDraggedTiles = "snapDraggedTiles"
         static let keepTilesAcrossDisplays = "keepTilesAcrossDisplays"
@@ -37,11 +39,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.register(defaults: [Key.enabled: true, Key.thirdsByDefault: false,
                                                   Key.keepTilesInStageManager: true,
                                                   Key.keepTilesAcrossDisplays: true,
-                                                  Key.snapDraggedTiles: true, Key.includeQuarters: false])
+                                                  Key.snapDraggedTiles: true])
         overlay.isEnabled = UserDefaults.standard.bool(forKey: Key.enabled)
-        overlay.includesQuarters = UserDefaults.standard.bool(forKey: Key.includeQuarters)
+        if let option = UserDefaults.standard.string(forKey: Key.quarterOption).flatMap(QuarterOption.init(rawValue:)) {
+            overlay.quarterOption = option
+        } else if UserDefaults.standard.object(forKey: Key.includeQuarters) != nil {
+            overlay.quarterOption = UserDefaults.standard.bool(forKey: Key.includeQuarters) ? .always : .never
+        }
         if let stored = UserDefaults.standard.string(forKey: Key.defaultMode).flatMap(TileMode.init(rawValue:)),
-           stored != .quarters || overlay.includesQuarters {
+           stored != .quarters || overlay.quarterOption != .never {
             overlay.defaultMode = stored
         } else {
             overlay.thirdsByDefault = UserDefaults.standard.bool(forKey: Key.thirdsByDefault)
@@ -131,11 +137,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         dragged.toolTip = "A tiled window dragged and let go takes the half, third or quarter under the pointer (hold ⌘ to leave it where it is)"
         menu.addItem(dragged)
 
-        let quarters = NSMenuItem(title: "Include 1/4 Width Option", action: #selector(toggleIncludeQuarters),
-                                  keyEquivalent: "")
-        quarters.target = self
-        quarters.state = overlay.includesQuarters ? .on : .off
-        quarters.toolTip = "The first right-click on the buttons gives four quarter-width buttons, the next one thirds"
+        let quarters = NSMenuItem(title: "Include 1/4 Width Option", action: nil, keyEquivalent: "")
+        quarters.toolTip = "Right-clicks on the buttons go halves, thirds, then four quarter-width buttons"
+        let quarterMenu = NSMenu()
+        for option in QuarterOption.allCases {
+            let item = NSMenuItem(title: option.title, action: #selector(chooseQuarterOption(_:)), keyEquivalent: "")
+            item.target = self
+            item.state = overlay.quarterOption == option ? .on : .off
+            item.representedObject = option.rawValue
+            quarterMenu.addItem(item)
+        }
+        quarters.submenu = quarterMenu
         menu.addItem(quarters)
 
         addAppStyleItems(to: menu)
@@ -273,9 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(overlay.snapsDraggedTiles, forKey: Key.snapDraggedTiles)
     }
 
-    @objc private func toggleIncludeQuarters() {
-        overlay.includesQuarters.toggle()
-        UserDefaults.standard.set(overlay.includesQuarters, forKey: Key.includeQuarters)
+    @objc private func chooseQuarterOption(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = QuarterOption(rawValue: raw) else { return }
+        overlay.quarterOption = option
+        UserDefaults.standard.set(option.rawValue, forKey: Key.quarterOption)
     }
 
     @MainActor @objc private func checkForUpdate() {

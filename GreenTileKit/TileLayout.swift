@@ -169,14 +169,20 @@ public enum TileMode: String, CaseIterable, Sendable {
     /// "halves", "thirds" or "quarters", for the help text.
     public var name: String { rawValue }
 
-    /// The row a right-click switches to: halves, then quarters when they are included, then
-    /// thirds, then back to halves.
+    /// The row a right-click switches to: halves, then thirds, then quarters when they are
+    /// included, then back to halves.
     public func next(includingQuarters: Bool) -> TileMode {
         switch self {
-        case .halves: return includingQuarters ? .quarters : .thirds
-        case .quarters: return .thirds
-        case .thirds: return .halves
+        case .halves: return .thirds
+        case .thirds: return includingQuarters ? .quarters : .halves
+        case .quarters: return .halves
         }
+    }
+
+    /// This row where quarters are not offered (a display narrower than 4K, say): quarters fall
+    /// back to thirds, the nearest row; the others stay.
+    public func available(includingQuarters: Bool) -> TileMode {
+        self == .quarters && !includingQuarters ? .thirds : self
     }
 
     public var layouts: [TileLayout] { slots.map(\.layout) }
@@ -192,6 +198,32 @@ public enum TileMode: String, CaseIterable, Sendable {
     public static func effective(default mode: TileMode, optionHeld: Bool) -> TileMode {
         guard optionHeld else { return mode }
         return mode == .halves ? .thirds : .halves
+    }
+}
+
+/// Whether the row of quarter-width buttons is offered: automatically on displays at least 4K
+/// wide (3840 pixels), or always, or never.
+public enum QuarterOption: String, CaseIterable, Sendable {
+    case automatic, always, never
+
+    /// Displays at least this many pixels wide count as 4K.
+    public static let automaticMinimumPixelWidth = 3840
+
+    /// Whether quarters are offered on a display `pixelWidth` pixels wide (its native width).
+    public func includesQuarters(onDisplayPixelWidth pixelWidth: Int) -> Bool {
+        switch self {
+        case .automatic: return pixelWidth >= Self.automaticMinimumPixelWidth
+        case .always: return true
+        case .never: return false
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .automatic: return "Automatic (Displays 4K or Wider)"
+        case .always: return "Always"
+        case .never: return "Never"
+        }
     }
 }
 

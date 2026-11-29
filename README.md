@@ -76,12 +76,14 @@ the outline is that green with 33% black added (`#448929`).
   thirds as the default, holding Option shows the halves instead, so Option always turns the
   current row over. The menu-bar icon has the same switch ("Thirds Instead of Halves"), and the
   choice is remembered.
-- **Quarters (optional):** switch on "Include 1/4 Width Option" in the menu-bar menu (just under
-  "Snap Dragged Tiles") and the first right-click gives four buttons, for the left, center-left,
-  center-right and right quarters. As with thirds, the outer two sit under the red and green
-  lights; the middle of the row is split in two, so two buttons sit either side of the yellow light
-  instead of one under it. The next right-click gives thirds, the one after that halves again.
-  Holding Option while quarters show gives the halves.
+- **Quarters:** on displays 4K wide or more (3840 pixels, whatever scaling is chosen), right-clicks
+  go halves, thirds, then quarters: four buttons, for the left, center-left, center-right and right
+  quarters. As with thirds, the outer two sit under the red and green lights; the middle of the row
+  is split in two, so two buttons sit either side of the yellow light instead of one under it. The
+  next right-click goes back to halves, and holding Option while quarters show gives the halves.
+  On narrower displays right-clicks just switch between halves and thirds. "Include 1/4 Width
+  Option" in the menu-bar menu (just under "Snap Dragged Tiles") changes this: Automatic (the
+  default, by display width), Always or Never.
 - **Where the window already is:** the button for the tile a window is already on (its left half,
   say, or its middle third) is greyed out: grey instead of green, and fainter. Clicking it still
   works and lines the window up exactly.

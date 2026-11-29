@@ -40,6 +40,9 @@ final class OverlayPanel: ButtonPanel {
 
     var layout: TileLayout { tileButton.layout }
 
+    /// Whether the window's display offers quarters (for the right-click and the help).
+    var includesQuarters = false
+
     init(layout: TileLayout) {
         tileButton = TileButton(layout: layout)
         super.init(content: tileButton)
