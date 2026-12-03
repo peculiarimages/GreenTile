@@ -40,7 +40,7 @@ public struct ButtonHelp: Equatable, Sendable {
         switch layout.mode {
         case .halves: example = "how-halves"
         case .thirds: example = "how-thirds"
-        case .quarters: example = nil
+        case .quarters: example = "how-quarters"
         }
 
         // Option turns the default row over, so it is being held exactly when the row on show

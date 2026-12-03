@@ -83,6 +83,19 @@
   </div>
 </div>
 
+<!-- 4: quarters -->
+<div class="fig" id="f4">
+  <div class="row">
+    <div class="col">
+      <div class="bezel"><div class="screen" id="s4a"></div></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="bezel"><div class="screen" id="s4b"></div></div>
+    </div>
+  </div>
+</div>
+
 <script>
 const NS="http://www.w3.org/2000/svg";
 const G="#66CC3D", GD="#448929";
@@ -96,17 +109,21 @@ function lights(win, mode, k=1, opts={}) {
   ["#FF5F57","#FEBC2E","#28C840"].forEach((c,i)=>{ const e=document.createElementNS(NS,"circle");
     e.setAttribute("cx",cx[i]); e.setAttribute("cy",cy); e.setAttribute("r",r); e.setAttribute("fill",c);
     e.setAttribute("stroke","rgba(0,0,0,.12)"); e.setAttribute("stroke-width",".5"); g.appendChild(e); });
-  const spans = mode==="halves" ? [[0,0,.5],[2,.5,1]] : mode==="thirds" ? [[0,0,1/3],[1,1/3,2/3],[2,2/3,1]] : [];
-  spans.forEach(([i,a,b],n)=>{
+  // Each button: [x position, green from, green to]. Quarters put the middle two between the lights.
+  const q=(cx[2]-cx[0])/3;
+  const spans = mode==="halves" ? [[cx[0],0,.5],[cx[2],.5,1]]
+    : mode==="thirds" ? [[cx[0],0,1/3],[cx[1],1/3,2/3],[cx[2],2/3,1]]
+    : mode==="quarters" ? [[cx[0],0,.25],[cx[0]+q,.25,.5],[cx[0]+2*q,.5,.75],[cx[2],.75,1]] : [];
+  spans.forEach(([x,a,b],n)=>{
     const id="c"+Math.random().toString(36).slice(2);
     const cp=document.createElementNS(NS,"clipPath"); cp.id=id;
-    const cc=document.createElementNS(NS,"circle"); cc.setAttribute("cx",cx[i]); cc.setAttribute("cy",by); cc.setAttribute("r",br); cp.appendChild(cc); g.appendChild(cp);
-    const bg=document.createElementNS(NS,"circle"); bg.setAttribute("cx",cx[i]); bg.setAttribute("cy",by); bg.setAttribute("r",br); bg.setAttribute("fill","#fafafa"); g.appendChild(bg);
-    const rc=document.createElementNS(NS,"rect"); rc.setAttribute("x",cx[i]-br+a*2*br); rc.setAttribute("y",by-br);
+    const cc=document.createElementNS(NS,"circle"); cc.setAttribute("cx",x); cc.setAttribute("cy",by); cc.setAttribute("r",br); cp.appendChild(cc); g.appendChild(cp);
+    const bg=document.createElementNS(NS,"circle"); bg.setAttribute("cx",x); bg.setAttribute("cy",by); bg.setAttribute("r",br); bg.setAttribute("fill","#fafafa"); g.appendChild(bg);
+    const rc=document.createElementNS(NS,"rect"); rc.setAttribute("x",x-br+a*2*br); rc.setAttribute("y",by-br);
     rc.setAttribute("width",(b-a)*2*br); rc.setAttribute("height",2*br); rc.setAttribute("fill",G); rc.setAttribute("clip-path",`url(#${id})`); g.appendChild(rc);
-    const ol=document.createElementNS(NS,"circle"); ol.setAttribute("cx",cx[i]); ol.setAttribute("cy",by); ol.setAttribute("r",br);
+    const ol=document.createElementNS(NS,"circle"); ol.setAttribute("cx",x); ol.setAttribute("cy",by); ol.setAttribute("r",br);
     ol.setAttribute("fill","none"); ol.setAttribute("stroke",GD); ol.setAttribute("stroke-width","1.2"); g.appendChild(ol);
-    if (opts.hl===n) { const h=document.createElementNS(NS,"circle"); h.setAttribute("cx",cx[i]); h.setAttribute("cy",by); h.setAttribute("r",br+2.6);
+    if (opts.hl===n) { const h=document.createElementNS(NS,"circle"); h.setAttribute("cx",x); h.setAttribute("cy",by); h.setAttribute("r",br+2.6);
       h.setAttribute("fill","none"); h.setAttribute("stroke","#ff9f0a"); h.setAttribute("stroke-width","1.4"); g.appendChild(h); }
   });
   const chev=(x,dir,hl)=>{ const p=document.createElementNS(NS,"path");
@@ -155,6 +172,14 @@ document.getElementById(fig).classList.add("on");
   zoom(a,385,150,165,"thirds",{},34,19,3);
   const b=screen("s2b"); const t=W/3;
   win(b,0,TOP,t,BOT-TOP,"Mail","thirds"); win(b,t,TOP,t,BOT-TOP,"Notes","thirds"); win(b,2*t,TOP,W-2*t,BOT-TOP,"Safari","thirds"); }
+// Figure 4: quarters (displays 4K wide or more, after the second right-click)
+{ const a=screen("s4a");
+  win(a,14,34,190,140,"Mail","quarters",{hl:0}); win(a,196,26,190,130,"Notes","quarters",{hl:1});
+  win(a,40,166,190,130,"Safari","quarters",{hl:2}); win(a,216,150,190,140,"Music","quarters",{hl:3});
+  zoom(a,385,150,165,"quarters",{},34,19,3);
+  const b=screen("s4b"); const t=W/4;
+  ["Mail","Notes","Safari","Music"].forEach((n,i)=>{ const d=win(b,i*t,TOP,i==3?W-3*t:t,BOT-TOP,n,"quarters");
+    d.querySelector(".name").style.paddingLeft="56px"; }); }
 // Figure 3
 { const a=screen("s3a"); win(a,0,TOP,W/2,BOT-TOP,"Notes","halves",{right:"hl"});
   cursor(a,51+12-1,TOP+25+1);

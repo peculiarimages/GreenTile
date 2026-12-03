@@ -92,12 +92,13 @@ final class HelpLinkPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// The pictures an expanded help bubble shows: the demo animation, and a still example for the kind
-/// of button. Loaded from the app's resources once, on first use.
+/// The pictures an expanded help bubble shows: the two animations (tiling with the buttons, and
+/// resizing two windows together with ⌘), and a still example for the kind of button. Loaded from the app's resources once, on first use.
 enum HelpMedia {
     /// Width the pictures are drawn at, in points.
     static let width: CGFloat = 330
     static let demo: NSImage? = image("demo", "gif")
+    static let linkedResize: NSImage? = image("linked-resize", "gif")
     private static var examples: [String: NSImage] = [:]
 
     static func example(_ name: String?) -> NSImage? {
@@ -142,7 +143,8 @@ final class HelpBubbleView: NSVisualEffectView {
 
     init(help: ButtonHelp, expanded: Bool = false) {
         let pictures: [NSImageView] = expanded
-            ? [HelpMedia.demo, HelpMedia.example(help.example)].compactMap { $0 }.map { HelpMedia.view(for: $0, width: HelpMedia.width) }
+            ? [HelpMedia.demo, HelpMedia.linkedResize, HelpMedia.example(help.example)].compactMap { $0 }
+                .map { HelpMedia.view(for: $0, width: HelpMedia.width) }
             : []
         isExpanded = !pictures.isEmpty
         super.init(frame: .zero)

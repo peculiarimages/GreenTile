@@ -47,7 +47,9 @@ hovering, no menu, no keyboard shortcut to remember.
   <img src="docs/images/buttons-halves.png" width="252" alt="Two GreenTile buttons under the red and green traffic lights">
   &nbsp;&nbsp;
   <img src="docs/images/buttons-thirds.png" width="236" alt="Three GreenTile buttons, one under each traffic light, while Option is held or after a right-click">
-  <br><sub>Two buttons for halves, and three for thirds while you hold Option, or after you right-click a button.</sub>
+  &nbsp;&nbsp;
+  <img src="docs/images/buttons-quarters.png" width="236" alt="Four GreenTile buttons for quarters: the outer two under the red and green lights, two more either side of the yellow one">
+  <br><sub>Two buttons for halves, three for thirds while you hold Option or after you right-click a button, and four for quarters after a second right-click on a 4K display.</sub>
 </p>
 
 ![Clicking the button under the red light makes the window fill the left half of the display](docs/images/how-halves.png)
@@ -55,6 +57,9 @@ hovering, no menu, no keyboard shortcut to remember.
 
 ![Holding Option, or right-clicking a button, shows three buttons per window; three clicks tile three windows into thirds](docs/images/how-thirds.png)
 <p align="center"><sub><b>Hold Option, or right-click any button, and every window gets three buttons</b>, for the left, center and right thirds. Option shows them while you hold it; a right-click makes thirds the default.</sub></p>
+
+![On a display 4K wide or more, a second right-click shows four buttons per window; four clicks tile four windows into quarters](docs/images/how-quarters.png)
+<p align="center"><sub><b>On a display 4K wide or more, right-click again and every window gets four buttons</b>, for the left, center-left, center-right and right quarters. A third right-click goes back to halves.</sub></p>
 
 ![With a second display to the right, a chevron next to the buttons moves the window there, keeping its left half](docs/images/how-two-displays.png)
 <p align="center"><sub><b>Two displays:</b> a › beside the buttons sends the window to the display on the right, still a left half. A ‹ on its left brings it back.</sub></p>
@@ -90,8 +95,9 @@ the outline is that green with 33% black added (`#448929`).
 - **Hover** a button for a second and a small bubble says what it does and how to switch. It stays
   while the pointer is on the button or on the bubble, and goes once the pointer has been away from
   both for 2 seconds (or straight away when you click). Keep the pointer there for 3 more seconds
-  and the bubble grows to show the demo animation and an example picture for that kind of button
-  (halves, thirds, or moving to another display). Every bubble ends with the project's address
+  and the bubble grows to show both animations (tiling with the buttons, and resizing two windows
+  together with ⌘) and an example picture for that kind of button (halves, thirds, quarters, or
+  moving to another display). Every bubble ends with the project's address
   next to the app icon; click anywhere on that row to open the project page in your default browser.
 - **Per app:** the menu-bar menu has three choices for the app in front: **Buttons and Chevrons**
   (the default), **Chevrons Below Buttons** (for apps such as LINE whose title bar has no room
@@ -237,10 +243,10 @@ runs the unit tests for the layout and placement logic.
 - `GreenTile/Overlay/` the round button, its panel, the help bubble, and the controller that keeps
   one panel per button.
 - `GreenTile/Actions/` the tiling action.
-- `GreenTile/Help/` the demo animation and example pictures the grown help bubble shows (copies
-  of the ones in `docs/images/`, the stills scaled to 1320 × 415).
+- `GreenTile/Help/` the two animations and the example pictures the grown help bubble shows
+  (copies of the ones in `docs/images/`, the stills scaled to 1320 × 415).
 - `docs/images/` the screenshots and illustrations in this README (`illustrations.html` draws the
-  mock displays; open it with `#f1`, `#f2` or `#f3` and take a 1320 × 415 screenshot at 2×).
+  mock displays; open it with `#f1`, `#f2`, `#f3` or `#f4` and take a 1320 × 415 screenshot at 2×).
 - `docs/images/demo.gif` comes from `animation.html` (one 1320 × 445 screenshot per frame at
   `#t=<seconds>`, 12 per second) put together with `swift Scripts/make-gif.swift <frames dir> demo.gif 0.75 0.0833`.
 - `docs/images/linked-resize.gif` is made the same way from `linked-resize.html` (1320 × 524 per

@@ -104,7 +104,7 @@ final class QuarterTests: XCTestCase {
     func testEachKindOfButtonHasItsExamplePicture() {
         XCTAssertEqual(ButtonHelp(for: .rightHalf, thirdsByDefault: false).example, "how-halves")
         XCTAssertEqual(ButtonHelp(for: .centerThird, thirdsByDefault: true).example, "how-thirds")
-        XCTAssertNil(ButtonHelp(for: .leftQuarter, defaultMode: .quarters).example)
+        XCTAssertEqual(ButtonHelp(for: .leftQuarter, defaultMode: .quarters).example, "how-quarters")
         XCTAssertEqual(ButtonHelp(movingToDisplayNamed: "Studio Display", side: .left).example, "how-two-displays")
     }
 }
