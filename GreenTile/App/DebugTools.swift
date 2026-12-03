@@ -637,6 +637,15 @@ enum DebugTools {
         click("plain click left half", column: 0, flags: [], expect: .leftHalf)
         pump(0.4)
         record("on the left half: the greyed button moves to the left", isCurrent(0) == true && isCurrent(2) == false)
+        // Resizing the window by hand (here 40 pt narrower) takes it off the tile: no grey button.
+        if let frame = AX.frame(of: ax) {
+            AX.setFrame(ax, to: CGRect(x: frame.minX, y: frame.minY, width: frame.width - 40, height: frame.height))
+            pump(0.6)
+            record("resized off the left half: the left button is available again", isCurrent(0) == false && isCurrent(2) == false)
+            AX.setFrame(ax, to: frame)
+            pump(0.6)
+            record("resized back onto the left half: greyed again", isCurrent(0) == true)
+        }
         held = [.option]
         pump(0.4)
         record("Option held (thirds): no third is greyed out for a half",

@@ -368,13 +368,21 @@ final class OverlayController {
         }
     }
 
-    /// The fixed layout `window` fills in `area` (Accessibility coordinates), if it is tiled: a
-    /// frame match, or the tile GreenTile pinned it to when it would not shrink to fit.
+    /// The fixed layout `window` fills in `area` (Accessibility coordinates) right now, judged
+    /// from its actual frame on every poll: it is still exactly where GreenTile last tiled it, or
+    /// it lines up with a tile to within `currentTolerance`. A window the user has resized or moved
+    /// since, even by a few points, is on no tile, so its button is no longer greyed out.
     private func currentTile(of window: WindowCatalog.Info, in area: CGRect) -> TileLayout? {
-        if let placed = WindowActions.placedTile(of: window.id, at: window.bounds, in: area),
-           case .layout(let layout) = placed { return layout }
-        return TileLayout.matching(window.bounds, in: area, gap: WindowActions.tileGap)
+        if let last = WindowActions.lastTiled[window.id],
+           ScreenGeometry.framesMatch(last.frame, window.bounds, tolerance: Self.currentTolerance) {
+            return last.layout
+        }
+        return TileLayout.matching(window.bounds, in: area, gap: WindowActions.tileGap,
+                                   positionTolerance: Self.currentTolerance, sizeTolerance: Self.currentTolerance)
     }
+
+    /// How far, in points, a window may be from a tile and still have that tile's button greyed out.
+    static let currentTolerance: CGFloat = 2
 
     // MARK: Accessibility scan
 

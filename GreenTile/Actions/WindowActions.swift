@@ -11,6 +11,11 @@ enum WindowActions {
     /// Manager snap-back still knows it is tiled.
     private(set) static var placed: [CGWindowID: (tile: Tile, frame: CGRect)] = [:]
 
+    /// The fixed layout each window was last tiled to by GreenTile and the frame it ended up with,
+    /// so a window that sits exactly there counts as on that tile even when its app sized it in
+    /// steps (a terminal) and it is a little off the tile.
+    private(set) static var lastTiled: [CGWindowID: (layout: TileLayout, frame: CGRect)] = [:]
+
     /// Records that window `id` now sits at `frame` as `tile`.
     static func remember(_ id: CGWindowID, as tile: Tile, at frame: CGRect) {
         placed[id] = (tile, frame)
@@ -49,6 +54,11 @@ enum WindowActions {
         let target = tile.frame(in: area, gap: tileGap)
         let result = place(window, at: target, in: area)
         if let id = AX.windowID(of: window) {
+            if case .layout(let layout) = tile, let result {
+                lastTiled[id] = (layout, result)
+            } else {
+                lastTiled[id] = nil
+            }
             var isCustom = false
             if case .custom = tile { isCustom = true }
             if let result, isCustom || ScreenGeometry.isOversized(result.size, for: target) {
