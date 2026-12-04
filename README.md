@@ -118,6 +118,8 @@ the outline is that green with 33% black added (`#448929`).
   part of its height and does not already overlap it. Each button is left out when its side is
   already at the screen edge or against another window. Switch them off with **Show Edge Buttons**
   in the menu-bar menu.
+
+  ![Edge buttons: |‹ just left of the red button and ›| at the right end of the title bar](docs/images/buttons-edges.png)
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
   of the stage in front. Where you let go picks the side: drop a half over the right half of the
