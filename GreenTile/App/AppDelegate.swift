@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         static let snapDraggedTiles = "snapDraggedTiles"
         static let keepTilesAcrossDisplays = "keepTilesAcrossDisplays"
         static let appStyles = "appStyles"
+        static let showEdgeButtons = "showEdgeButtons"
     }
 
     private let overlay = OverlayController()
@@ -39,7 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.register(defaults: [Key.enabled: true, Key.thirdsByDefault: false,
                                                   Key.keepTilesInStageManager: true,
                                                   Key.keepTilesAcrossDisplays: true,
-                                                  Key.snapDraggedTiles: true])
+                                                  Key.snapDraggedTiles: true,
+                                                  Key.showEdgeButtons: true])
         overlay.isEnabled = UserDefaults.standard.bool(forKey: Key.enabled)
         if let option = UserDefaults.standard.string(forKey: Key.quarterOption).flatMap(QuarterOption.init(rawValue:)) {
             overlay.quarterOption = option
@@ -55,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overlay.keepsTilesInStageManager = UserDefaults.standard.bool(forKey: Key.keepTilesInStageManager)
         overlay.keepsTilesAcrossDisplays = UserDefaults.standard.bool(forKey: Key.keepTilesAcrossDisplays)
         overlay.snapsDraggedTiles = UserDefaults.standard.bool(forKey: Key.snapDraggedTiles)
+        overlay.showsEdgeButtons = UserDefaults.standard.bool(forKey: Key.showEdgeButtons)
         overlay.onDefaultModeChange = { mode in
             UserDefaults.standard.set(mode.rawValue, forKey: Key.defaultMode)
             UserDefaults.standard.set(mode == .thirds, forKey: Key.thirdsByDefault)
@@ -110,6 +113,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enabled.target = self
         enabled.state = overlay.isEnabled ? .on : .off
         menu.addItem(enabled)
+
+        let edges = NSMenuItem(title: "Show Edge Buttons", action: #selector(toggleEdgeButtons), keyEquivalent: "")
+        edges.target = self
+        edges.state = overlay.showsEdgeButtons ? .on : .off
+        edges.toolTip = "|‹ beside the red button and ›| at the right of the title bar stretch that side of the window to the next window or the screen edge"
+        menu.addItem(edges)
 
         let thirds = NSMenuItem(title: "Thirds Instead of Halves", action: #selector(toggleThirds), keyEquivalent: "")
         thirds.target = self
@@ -278,6 +287,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleKeepTilesAcrossDisplays() {
         overlay.keepsTilesAcrossDisplays.toggle()
         UserDefaults.standard.set(overlay.keepsTilesAcrossDisplays, forKey: Key.keepTilesAcrossDisplays)
+    }
+
+    @objc private func toggleEdgeButtons() {
+        overlay.showsEdgeButtons.toggle()
+        UserDefaults.standard.set(overlay.showsEdgeButtons, forKey: Key.showEdgeButtons)
     }
 
     @objc private func toggleSnapDraggedTiles() {

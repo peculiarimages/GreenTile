@@ -6,7 +6,10 @@ import GreenTileKit
 /// Two (left half, right half) sit under the red and green buttons; three (left, center, right
 /// third) sit under red, yellow and green. Right-click picks which pair is the default and Option
 /// turns it over while held. When the display a window is on has a neighbour to its left (right),
-/// a chevron beside the leftmost (rightmost) button sends the window there.
+/// a chevron beside the leftmost (rightmost) button sends the window there. Level with the traffic
+/// lights, an edge button left of the red light (`|<`) and one at the window's right edge (`>|`)
+/// stretch that side of the window to the next window or the display edge; each is left out when
+/// that side is already there.
 ///
 /// How it works:
 /// * The Quartz window list (cheap, no AX) is polled to follow windows as they move and restack.
@@ -133,11 +136,20 @@ final class OverlayController {
     /// that are about the tiling buttons switch them off to stay focused.
     var showsDisplayChevrons = true
 
+    /// Whether to offer the edge buttons beside the traffic lights that stretch a side of the
+    /// window to the next window or the display edge.
+    var showsEdgeButtons = true {
+        didSet { if showsEdgeButtons != oldValue { boost() } }
+    }
+
     /// Columns 0...2 are the tiling buttons under the red, yellow and green lights (4 and 5 are the
-    /// middle quarters); the chevrons sit one place beyond either end.
+    /// middle quarters); the chevrons sit one place beyond either end. The edge buttons beside the
+    /// traffic lights are not in the row at all and take two keys of their own.
     private enum Column {
         static let leftChevron = -1
         static let rightChevron = 3
+        static let leftEdge = -2
+        static let rightEdge = -3
     }
 
     /// One button's panel: which window it belongs to and which place in the row it takes.
@@ -154,6 +166,11 @@ final class OverlayController {
     func chevronPanelForTesting(windowNumber: Int, side: DisplaySide) -> ChevronPanel? {
         let column = side == .left ? Column.leftChevron : Column.rightChevron
         return panels[SlotKey(window: CGWindowID(windowNumber), column: column)] as? ChevronPanel
+    }
+
+    func edgePanelForTesting(windowNumber: Int, side: DisplaySide) -> EdgePanel? {
+        let column = side == .left ? Column.leftEdge : Column.rightEdge
+        return panels[SlotKey(window: CGWindowID(windowNumber), column: column)] as? EdgePanel
     }
     #endif
 
@@ -262,6 +279,9 @@ final class OverlayController {
         let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let activeWindow = windows.first { $0.layer == 0 && $0.pid == frontPID }?.id
 
+        // The ordinary windows on screen, which stop a side being stretched by an edge button.
+        let obstacles = edgeObstacles(in: windows, displayFrames: displayFrames)
+
         var liveSlots = Set<SlotKey>()
         var candidates: [WindowCatalog.Info] = []
         var hasUnexamined = false
@@ -329,6 +349,30 @@ final class OverlayController {
                 }
             }
 
+            // Edge buttons level with the traffic lights, for each side that can still be stretched
+            // to the next window or the display edge.
+            if showsEdgeButtons, let displayIndex {
+                let others = obstacles.filter { $0.id != window.id }.map(\.bounds)
+                for side in [DisplaySide.left, .right] {
+                    guard let reach = EdgeExtension.reach(of: window.bounds, side: side, others: others,
+                                                          area: displays[displayIndex].usable),
+                          let placed = OverlayPlacement.edgeButtonFrame(side: side, trafficLights: lights,
+                                                                        windowFrame: window.bounds)
+                    else { continue }
+                    let key = SlotKey(window: window.id, column: side == .left ? Column.leftEdge : Column.rightEdge)
+                    liveSlots.insert(key)
+                    let panel = edgePanel(for: key, side: side)
+                    panel.targetWindow = info.element
+                    if panel.meetsWindow != reach.meetsWindow {
+                        panel.meetsWindow = reach.meetsWindow
+                        help.refresh(for: panel, help: ButtonHelp(extending: side, meetsWindow: reach.meetsWindow))
+                    }
+                    let frame = ScreenGeometry.flip(placed, primaryHeight: primaryHeight)
+                    if panel.frame != frame { panel.setFrame(frame, display: false) }
+                    group.append(panel)
+                }
+            }
+
             let muted = window.id != activeWindow
             for panel in group where panel.isMuted != muted { panel.isMuted = muted }
 
@@ -344,8 +388,9 @@ final class OverlayController {
             }
         }
 
-        // Drop panels of windows that went away, the middle button when Option is released, and a
-        // chevron when its neighbouring display is gone or the window has moved away from it.
+        // Drop panels of windows that went away, the middle button when Option is released, a
+        // chevron when its neighbouring display is gone or the window has moved away from it, and
+        // an edge button once its side has nowhere further to go.
         for key in panels.keys where !liveSlots.contains(key) {
             if let panel = panels[key] { help.hide(ifOwnedBy: panel) }
             panels[key]?.orderOut(nil)
@@ -365,6 +410,15 @@ final class OverlayController {
 
         if !scanInFlight, hasUnexamined || CACurrentMediaTime() - lastScanStart > 1.5 {
             scan(candidates)
+        }
+    }
+
+    /// The windows that can stop a side stretched by an edge button: the ordinary ones on screen,
+    /// including those of apps GreenTile hides itself on.
+    private func edgeObstacles(in windows: [WindowCatalog.Info], displayFrames: [CGRect]) -> [WindowCatalog.Info] {
+        windows.filter {
+            $0.layer == 0 && (!$0.isOwn || includesOwnWindows)
+                && OverlayPlacement.isEligible(windowBounds: $0.bounds, displayFrames: displayFrames)
         }
     }
 
@@ -465,6 +519,38 @@ final class OverlayController {
             }
         }
         panel.chevronButton.onPress = { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            self.help.hide(ifOwnedBy: panel)
+        }
+        panels[key] = panel
+        return panel
+    }
+
+    private func edgePanel(for key: SlotKey, side: DisplaySide) -> EdgePanel {
+        if let existing = panels[key] as? EdgePanel { return existing }
+        let panel = EdgePanel(side: side)
+        let id = key.window
+        panel.edgeButton.onClick = { [weak self, weak panel] in
+            guard let self, let panel, let window = panel.targetWindow else { return }
+            let side = panel.side
+            // Let the click finish before the window moves. Where the side stops is worked out
+            // again from the windows on screen right now.
+            DispatchQueue.main.async {
+                let others = self.edgeObstacles(in: WindowCatalog.onScreen(), displayFrames: Display.all().map(\.frame))
+                    .filter { $0.id != id }.map(\.bounds)
+                WindowActions.extend(window, side: side, others: others)
+                self.boost()
+            }
+        }
+        panel.edgeButton.onHoverChange = { [weak self, weak panel] hovering in
+            guard let self, let panel else { return }
+            if hovering {
+                self.help.hoverBegan(for: panel, help: ButtonHelp(extending: panel.side, meetsWindow: panel.meetsWindow))
+            } else {
+                self.help.hoverEnded(for: panel)
+            }
+        }
+        panel.edgeButton.onPress = { [weak self, weak panel] in
             guard let self, let panel else { return }
             self.help.hide(ifOwnedBy: panel)
         }

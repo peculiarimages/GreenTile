@@ -22,6 +22,20 @@ public struct ButtonHelp: Equatable, Sendable {
         example = "how-two-displays"
     }
 
+    /// Help for the edge button beside the traffic lights that stretches one side of the window.
+    /// - Parameters:
+    ///   - side: the side it stretches.
+    ///   - meetsWindow: whether that side stops at another window (or else at the display edge).
+    public init(extending side: DisplaySide, meetsWindow: Bool) {
+        let name = side == .left ? "left" : "right"
+        title = side == .left ? "Extend Left Edge" : "Extend Right Edge"
+        detail = meetsWindow
+            ? "Stretches the \(name) side to meet the next window"
+            : "Stretches the \(name) side to the edge of the screen"
+        hint = "The other edges stay where they are"
+        example = nil
+    }
+
     /// - Parameters:
     ///   - layout: the button's layout.
     ///   - thirdsByDefault: whether thirds are the default row (chosen with a right-click).

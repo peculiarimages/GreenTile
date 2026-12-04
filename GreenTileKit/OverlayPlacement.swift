@@ -84,6 +84,32 @@ public enum OverlayPlacement {
         frame(column: side == .left ? 0 : 2, trafficLights: trafficLights).offsetBy(dx: 0, dy: hitSize)
     }
 
+    /// The narrowest click area an edge button gets. A window whose red light sits closer than
+    /// this to its left edge has the left edge button reach a little past the window instead.
+    public static let minimumEdgeButtonWidth: CGFloat = 11
+    /// Space between the left edge button's click area and the red light.
+    public static let edgeButtonGap: CGFloat = 1
+
+    /// The panel frame for the edge button that stretches `side` of the window: level with the
+    /// traffic lights, just left of the red light (left side) or against the window's right edge,
+    /// kept off the strip used to resize the window (right side). Nil when the window is too
+    /// narrow for the right one to stay clear of the traffic lights.
+    public static func edgeButtonFrame(side: DisplaySide, trafficLights: CGRect, windowFrame: CGRect) -> CGRect? {
+        let y = (trafficLights.midY - hitSize / 2).rounded()
+        let x0: CGFloat, x1: CGFloat
+        switch side {
+        case .left:
+            x1 = trafficLights.minX - edgeButtonGap
+            let inside = max(windowFrame.minX + 1, x1 - hitSize)
+            x0 = x1 - inside >= minimumEdgeButtonWidth ? inside : x1 - minimumEdgeButtonWidth
+        case .right:
+            x1 = windowFrame.maxX - chevronEdgeInset
+            x0 = max(x1 - hitSize, trafficLights.maxX + hitSize)
+        }
+        guard x1 - x0 >= minimumEdgeButtonWidth else { return nil }
+        return CGRect(x: x0.rounded(), y: y, width: (x1 - x0).rounded(), height: hitSize)
+    }
+
     /// Whether a window of these bounds should carry the buttons. A window that exactly covers a
     /// display is in native full screen, where the traffic lights are hidden.
     public static func isEligible(windowBounds: CGRect, displayFrames: [CGRect]) -> Bool {

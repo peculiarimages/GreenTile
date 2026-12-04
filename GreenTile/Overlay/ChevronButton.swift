@@ -1,11 +1,15 @@
 import AppKit
 import GreenTileKit
 
-/// A small chevron (`‹` or `›`) that sends the window to the display on that side. It matches the
-/// round tiling buttons: the same green with a darker rim, a soft shadow, darker while hovered and
+/// A small chevron (`‹` or `›`) that sends the window to the display on that side, or, with a bar
+/// (`|‹` or `›|`), the edge button that stretches that side of the window. It matches the round
+/// tiling buttons: the same green with a darker rim, a soft shadow, darker while hovered and
 /// pressed, and the same click-area height.
 final class ChevronButton: NSView {
     let side: DisplaySide
+    /// Whether a bar stands at the outer side, with the chevron pointing at it from inside: the
+    /// edge button (a left one reads `|<`, a right one `>|`).
+    let hasBar: Bool
     /// Called on a click.
     var onClick: (() -> Void)?
     /// Called with true when the pointer enters the button and false when it leaves.
@@ -16,11 +20,16 @@ final class ChevronButton: NSView {
     private(set) var isHovering = false { didSet { needsDisplay = true } }
     private var isPressed = false { didSet { needsDisplay = true } }
 
-    init(side: DisplaySide) {
+    init(side: DisplaySide, hasBar: Bool = false) {
         self.side = side
+        self.hasBar = hasBar
         super.init(frame: .zero)
         setAccessibilityRole(.button)
-        setAccessibilityLabel(side == .left ? "Move to Left Display" : "Move to Right Display")
+        if hasBar {
+            setAccessibilityLabel(side == .left ? "Extend Left Edge" : "Extend Right Edge")
+        } else {
+            setAccessibilityLabel(side == .left ? "Move to Left Display" : "Move to Right Display")
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -73,13 +82,28 @@ final class ChevronButton: NSView {
         let scale = OverlayPlacement.buttonDiameter / 12.4
         let reach = 2.6 * scale       // how far the tip sticks out horizontally
         let halfHeight = 4.4 * scale
-        let tipX = centre.x + (side == .left ? -reach : reach)
-        let tailX = centre.x + (side == .left ? reach : -reach)
-
+        // `outward` is -1 for the left side and 1 for the right: the way the tip points.
+        let outward: CGFloat = side == .left ? -1 : 1
         let path = NSBezierPath()
-        path.move(to: CGPoint(x: tailX, y: centre.y - halfHeight))
-        path.line(to: CGPoint(x: tipX, y: centre.y))
-        path.line(to: CGPoint(x: tailX, y: centre.y + halfHeight))
+        if hasBar {
+            // The bar at the outer side and the chevron pointing at it, with about a point of space
+            // between their outlines. Centred, the whole glyph is 11 pt wide
+            // (`OverlayPlacement.minimumEdgeButtonWidth`).
+            let barX = centre.x + outward * 5.0 * scale
+            let tipX = centre.x + outward * 0.2 * scale
+            let tailX = tipX - outward * 2 * reach
+            path.move(to: CGPoint(x: barX, y: centre.y - halfHeight))
+            path.line(to: CGPoint(x: barX, y: centre.y + halfHeight))
+            path.move(to: CGPoint(x: tailX, y: centre.y - halfHeight))
+            path.line(to: CGPoint(x: tipX, y: centre.y))
+            path.line(to: CGPoint(x: tailX, y: centre.y + halfHeight))
+        } else {
+            let tipX = centre.x + outward * reach
+            let tailX = centre.x - outward * reach
+            path.move(to: CGPoint(x: tailX, y: centre.y - halfHeight))
+            path.line(to: CGPoint(x: tipX, y: centre.y))
+            path.line(to: CGPoint(x: tailX, y: centre.y + halfHeight))
+        }
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
 

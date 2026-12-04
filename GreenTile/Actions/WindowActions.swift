@@ -36,6 +36,22 @@ enum WindowActions {
         AX.raise(window)
     }
 
+    /// Stretches `side` of `window` until it meets the nearest window on that side (`others`, the
+    /// frames of the other ordinary windows on screen) or the edge of the usable area of its
+    /// display. The other edges stay put. Does nothing when that side is already there.
+    /// - Returns: the frame the window ended up with.
+    @discardableResult
+    static func extend(_ window: AXUIElement, side: DisplaySide, others: [CGRect]) -> CGRect? {
+        let displays = Display.all()
+        guard let current = AX.frame(of: window),
+              let index = ScreenGeometry.areaIndex(for: current, in: displays.map(\.frame)),
+              let reach = EdgeExtension.reach(of: current, side: side, others: others, area: displays[index].usable)
+        else { return nil }
+        AX.setFrame(window, to: EdgeExtension.extended(current, side: side, to: reach.x))
+        AX.raise(window)
+        return AX.frame(of: window)
+    }
+
     /// Snaps `window` to the left or right half of the usable area of the display it is on.
     /// - Returns: the frame the window ended up with.
     @discardableResult

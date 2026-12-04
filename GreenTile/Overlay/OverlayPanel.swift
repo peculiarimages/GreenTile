@@ -62,3 +62,18 @@ final class ChevronPanel: ButtonPanel {
         super.init(content: chevronButton)
     }
 }
+
+/// A panel holding an edge button (`|<` or `>|`) beside the traffic lights, which stretches that
+/// side of the window to the next window or the edge of the display.
+final class EdgePanel: ButtonPanel {
+    let edgeButton: ChevronButton
+    /// Whether that side would stop at another window (for the help bubble).
+    var meetsWindow = false
+
+    var side: DisplaySide { edgeButton.side }
+
+    init(side: DisplaySide) {
+        edgeButton = ChevronButton(side: side, hasBar: true)
+        super.init(content: edgeButton)
+    }
+}
