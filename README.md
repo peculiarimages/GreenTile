@@ -111,15 +111,15 @@ the outline is that green with 33% black added (`#448929`).
   covering the same share of it (a window tiled to a left half stays a left half). Hovering it names
   the display. With a single display, or on the side of a window that has no neighbour, there is no
   chevron; the tiling buttons are the same either way.
-- **Edge buttons:** level with the traffic lights, `|‹` sits just left of the red button and `›|`
-  at the right end of the title bar. Clicking one stretches that side of the window until it meets
-  the next window on that side, or the edge of the screen when no window is in the way; the other
-  edges stay where they are. A window only counts as in the way when it sits beside this one for
-  part of its height and does not already overlap it. Each button is left out when its side is
-  already at the screen edge or against another window. Switch them off with **Show Edge Buttons**
+- **Green corners:** a small green triangle squares off each top corner of the window. Clicking
+  one stretches that side of the window until it meets the next window on that side, or the edge
+  of the screen when no window is in the way; the other edges stay where they are. A window only
+  counts as in the way when it sits beside this one for part of its height and does not already
+  overlap it. Each triangle is left out when its side is already at the screen edge or against
+  another window, so the corner shows rounded again. Switch them off with **Show Green Corners**
   in the menu-bar menu.
 
-  ![Edge buttons: |‹ just left of the red button and ›| at the right end of the title bar](docs/images/buttons-edges.png)
+  ![Green corners: a triangle on each top corner of the window stretches that side](docs/images/buttons-edges.png)
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
   of the stage in front. Where you let go picks the side: drop a half over the right half of the
@@ -276,14 +276,14 @@ Accessibility permission:
 | `--selftest-stacking <file>` | re-fronts a throwaway window repeatedly and checks its buttons come back in front |
 | `--selftest-modes <file>` | fakes the Option key and delivers right-/Control-click events; checks each button sits under its light, the halves/quarters/thirds switching, the greyed-out button, and every button's result |
 | `--selftest-displays <file>` | parks a throwaway window on each real display (needs two) and checks the chevrons: where they appear, their help, and the move across |
-| `--selftest-edges <file>` | puts two throwaway windows side by side and checks the edge buttons: where they appear, their help, and that a click stretches that side to the other window or the screen edge |
+| `--selftest-edges <file>` | puts two throwaway windows side by side and checks the green corners: where they appear, their help, and that a click stretches that side to the other window or the screen edge |
 | `--selftest-help <file>` | hovers buttons with synthetic events and a simulated pointer; checks the help bubble's timing, text, placement, the 2 s away delay, growing after 3 s, and its dismissal |
 
 ## Known limits
 
-- The `›|` edge button sits at the right end of the title bar, so in apps with toolbar items
-  there it covers a few points of the rightmost one. Switch the edge buttons off, or choose **Hide
-  GreenTile** for that app, if it gets in the way.
+- The green corners take the clicks on the window's top corners, so a diagonal resize there
+  stretches the window instead; resize diagonally from the bottom corners, or switch the corners
+  off.
 - The buttons cover whatever is underneath them: the top-left corner of the window's content (a
   sidebar's first row, for example). They hide while another window covers them, but not on hover.
 - Some apps with a minimum window size cannot be squeezed to exactly half or a third of a display;

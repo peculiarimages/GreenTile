@@ -17,8 +17,8 @@ import GreenTileKit
 ///   help bubble's timing, text, placement, the 2 s away delay, and its dismissal.
 /// * `--selftest-displays <file>`: parks a throwaway window on each real display (needs two); checks the
 ///   chevrons that send it to a neighbouring display: where they appear, their help, and the move.
-/// * `--selftest-edges <file>`: two throwaway windows side by side; checks the edge buttons beside
-///   the traffic lights: where they appear, their help, and that a click stretches that side to the
+/// * `--selftest-edges <file>`: two throwaway windows side by side; checks the green corner
+///   triangles: where they appear, their help, and that a click stretches that side to the
 ///   other window or the display edge.
 /// * `--selftest-modes <file>`: fakes the Option key; checks the halves/thirds swap, that each button
 ///   sits under its traffic light, and what every button does.
@@ -549,10 +549,10 @@ enum DebugTools {
         finish()
     }
 
-    // MARK: Edge buttons self-test
+    // MARK: Corner triangles self-test
 
     /// Puts two throwaway windows side by side on the main display with a gap between them, and
-    /// checks the edge buttons: each appears level with the traffic lights only while its side can
+    /// checks the green corner triangles: each appears on its top corner only while its side can
     /// still be stretched, its help says where the side will stop, and clicking it (through the
     /// button's real mouse-up handling) stretches that side to the other window or the display
     /// edge and leaves the other edges alone. Where a side stops is also checked against every
@@ -575,7 +575,7 @@ enum DebugTools {
 
         let controller = OverlayController()
         controller.includesOwnWindows = true
-        controller.showsDisplayChevrons = false   // this test is about the edge buttons
+        controller.showsDisplayChevrons = false   // this test is about the corner triangles
         controller.start()
         let bubble = controller.helpBubbleForTesting
         var pointer = CGPoint(x: -20000, y: -20000)
@@ -613,17 +613,16 @@ enum DebugTools {
             return EdgeExtension.reach(of: frame, side: side, others: others, area: usable)
         }
         func checkPlacement(_ side: DisplaySide) {
-            let label = "A's \(side) edge button"
+            let label = "A's \(side) corner"
             guard let panel = edge(side) else { record("\(label) is present", false, "none"); return }
-            guard let lights = trafficLights(of: axA), let frame = AX.frame(of: axA),
-                  let expected = OverlayPlacement.edgeButtonFrame(side: side, trafficLights: lights, windowFrame: frame) else {
+            guard let frame = AX.frame(of: axA) else {
                 record("\(label) is placed correctly", false, "could not measure the window"); return
             }
+            let expected = OverlayPlacement.cornerFrame(side: side, windowFrame: frame)
             let actual = ScreenGeometry.flip(panel.frame, primaryHeight: primaryHeight)
-            record("\(label) is present and level with the traffic lights",
-                   ScreenGeometry.framesMatch(actual, expected, tolerance: 1)
-                       && abs(actual.midY - lights.midY) <= 1,
-                   "expected \(fmt(expected)) got \(fmt(actual)), lights \(fmt(lights))")
+            record("\(label) is present on the window's top \(side) corner",
+                   ScreenGeometry.framesMatch(actual, expected, tolerance: 1),
+                   "expected \(fmt(expected)) got \(fmt(actual))")
         }
         func mouseUp(on panel: EdgePanel) {
             guard let up = NSEvent.mouseEvent(with: .leftMouseUp, location: NSPoint(x: panel.frame.width / 2, y: panel.frame.height / 2),
@@ -632,17 +631,17 @@ enum DebugTools {
                                               clickCount: 1, pressure: 1) else { return }
             panel.edgeButton.mouseUp(with: up)
         }
-        /// Clicks A's edge button on `side` and checks that only that side moved, to where it should.
+        /// Clicks A's corner on `side` and checks that only that side moved, to where it should.
         func click(_ side: DisplaySide) {
             guard let panel = edge(side), let before = AX.frame(of: axA), let reach = expectedReach(side) else {
-                record("clicking A's \(side) edge button", false, "no button to click")
+                record("clicking A's \(side) corner", false, "no button to click")
                 return
             }
             mouseUp(on: panel)
             pump(1.0)
             let after = AX.frame(of: axA) ?? .zero
             let expected = EdgeExtension.extended(before, side: side, to: reach.x)
-            record("clicking A's \(side) edge button stretches only that side, to \(reach.meetsWindow ? "a window" : "the display edge") at x=\(Int(reach.x))",
+            record("clicking A's \(side) corner stretches only that side, to \(reach.meetsWindow ? "a window" : "the display edge") at x=\(Int(reach.x))",
                    ScreenGeometry.framesMatch(after, expected, tolerance: 1),
                    "before \(fmt(before)) expected \(fmt(expected)) got \(fmt(after))")
         }
@@ -671,13 +670,13 @@ enum DebugTools {
             panel.edgeButton.mouseEntered(with: enter)
             pump(0.8)
             let wanted = ButtonHelp(extending: .right, meetsWindow: expectedReach(.right)?.meetsWindow ?? true)
-            record("hovering A's right edge button shows its help",
+            record("hovering A's right corner shows its help",
                    controller.helpForTesting == wanted && bubble.isShowingForTesting,
                    controller.helpForTesting.map { "\($0.title) | \($0.detail)" } ?? "no bubble")
             bubble.hide()
             pointer = CGPoint(x: -20000, y: -20000)
         } else {
-            record("hovering A's right edge button", false, "no button")
+            record("hovering A's right corner", false, "no button")
         }
 
         // 3. Right: A meets B (or a window in between), and that button goes.
@@ -685,16 +684,16 @@ enum DebugTools {
         report += "(A's right side should stop at x=\(rightReach.map { Int($0.x) }.map(String.init) ?? "?"); B's left edge is \(Int(placedB.minX)))\n"
         click(.right)
         pump(0.5)
-        record("A's right edge button is gone once A meets the window beside it", edge(.right) == nil)
-        record("A's left edge button is still there", edge(.left) != nil)
-        record("B's left edge button is absent while A touches it",
+        record("A's right corner is gone once A meets the window beside it", edge(.right) == nil)
+        record("A's left corner is still there", edge(.left) != nil)
+        record("B's left corner is absent while A touches it",
                rightReach?.x != placedB.minX || edge(.left, of: b!) == nil)
 
         // 4. Left: A goes to the display edge (or a window in between).
         click(.left)
         pump(0.5)
         if expectedReach(.left) == nil {
-            record("A's left edge button is gone once A reaches the edge", edge(.left) == nil)
+            record("A's left corner is gone once A reaches the edge", edge(.left) == nil)
         }
 
         // 5. With B gone, A's right side is free again.
@@ -702,19 +701,19 @@ enum DebugTools {
         b = nil
         pump(1.2)
         if let reach = expectedReach(.right) {
-            record("A's right edge button is back once B has gone", edge(.right) != nil, "next stop x=\(Int(reach.x))")
+            record("A's right corner is back once B has gone", edge(.right) != nil, "next stop x=\(Int(reach.x))")
             click(.right)
         }
 
-        // 6. Switching the edge buttons off removes them.
+        // 6. Switching the corner triangles off removes them.
         if let frame = AX.frame(of: axA) {
             AX.setFrame(axA, to: CGRect(x: (usable.midX - 300).rounded(), y: frame.minY, width: 600, height: frame.height))
         }
         pump(1.0)
-        record("an edge button is up before switching them off", edge(.left) != nil || edge(.right) != nil)
+        record("a corner triangle is up before switching them off", edge(.left) != nil || edge(.right) != nil)
         controller.showsEdgeButtons = false
         pump(0.6)
-        record("no edge buttons once they are switched off", edge(.left) == nil && edge(.right) == nil)
+        record("no corner triangles once they are switched off", edge(.left) == nil && edge(.right) == nil)
 
         finish()
     }
@@ -1130,7 +1129,7 @@ enum DebugTools {
         }
     }
 
-    /// The edge buttons, left of the red light and at the right edge of a mock title bar.
+    /// The green corner triangles on the top corners of a mock title bar.
     private static func renderEdgeButtons(into directory: URL) {
         let styles: [(name: String, appearance: NSAppearance.Name, background: NSColor)] = [
             ("light", .aqua, NSColor(white: 0.93, alpha: 1)),
@@ -1148,9 +1147,8 @@ enum DebugTools {
                 corner.addSubview(button)
             }
             for side in [DisplaySide.left, .right] {
-                guard let frame = OverlayPlacement.edgeButtonFrame(side: side, trafficLights: mockLights,
-                                                                   windowFrame: CGRect(origin: .zero, size: size)) else { continue }
-                let button = ChevronButton(side: side, hasBar: true)
+                let frame = OverlayPlacement.cornerFrame(side: side, windowFrame: CGRect(origin: .zero, size: size))
+                let button = CornerButton(side: side)
                 button.frame = frame
                 corner.addSubview(button)
             }

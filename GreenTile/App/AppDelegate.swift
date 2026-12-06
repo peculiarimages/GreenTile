@@ -114,10 +114,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enabled.state = overlay.isEnabled ? .on : .off
         menu.addItem(enabled)
 
-        let edges = NSMenuItem(title: "Show Edge Buttons", action: #selector(toggleEdgeButtons), keyEquivalent: "")
+        let edges = NSMenuItem(title: "Show Green Corners", action: #selector(toggleEdgeButtons), keyEquivalent: "")
         edges.target = self
         edges.state = overlay.showsEdgeButtons ? .on : .off
-        edges.toolTip = "|‹ beside the red button and ›| at the right of the title bar stretch that side of the window to the next window or the screen edge"
+        edges.toolTip = "A green triangle on a window's top corner stretches that side of the window to the next window or the screen edge"
         menu.addItem(edges)
 
         let thirds = NSMenuItem(title: "Thirds Instead of Halves", action: #selector(toggleThirds), keyEquivalent: "")

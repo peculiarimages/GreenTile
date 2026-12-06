@@ -22,7 +22,7 @@ public struct ButtonHelp: Equatable, Sendable {
         example = "how-two-displays"
     }
 
-    /// Help for the edge button beside the traffic lights that stretches one side of the window.
+    /// Help for the green corner triangle that stretches one side of the window.
     /// - Parameters:
     ///   - side: the side it stretches.
     ///   - meetsWindow: whether that side stops at another window (or else at the display edge).

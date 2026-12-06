@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// The maths behind the edge buttons beside the traffic lights: stretch one side of a window out
+/// The maths behind the green corner triangles on a window: stretch one side of a window out
 /// until it meets the next window on that side, or the edge of the display when no window is in
 /// the way. The other three edges stay where they are. All rects are in the same (Accessibility)
 /// coordinate space.

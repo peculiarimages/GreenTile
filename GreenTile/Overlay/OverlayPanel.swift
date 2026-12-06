@@ -63,17 +63,18 @@ final class ChevronPanel: ButtonPanel {
     }
 }
 
-/// A panel holding an edge button (`|<` or `>|`) beside the traffic lights, which stretches that
-/// side of the window to the next window or the edge of the display.
+/// A panel holding a green corner triangle on the window's top corner, which stretches that side
+/// of the window to the next window or the edge of the display.
 final class EdgePanel: ButtonPanel {
-    let edgeButton: ChevronButton
+    let edgeButton: CornerButton
     /// Whether that side would stop at another window (for the help bubble).
     var meetsWindow = false
 
     var side: DisplaySide { edgeButton.side }
 
     init(side: DisplaySide) {
-        edgeButton = ChevronButton(side: side, hasBar: true)
+        edgeButton = CornerButton(side: side)
         super.init(content: edgeButton)
+        setContentSize(CGSize(width: OverlayPlacement.cornerSize, height: OverlayPlacement.cornerSize))
     }
 }

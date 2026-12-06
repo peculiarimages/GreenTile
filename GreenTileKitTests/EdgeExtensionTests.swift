@@ -61,28 +61,15 @@ final class EdgeExtensionTests: XCTestCase {
                        CGRect(x: 350, y: 200, width: 1050, height: 600))
     }
 
-    func testEdgeButtonsSitLevelWithTheTrafficLights() {
+    func testCornersSitOnTheWindowsTopCorners() {
         let frame = CGRect(x: 600, y: 200, width: 800, height: 600)
-        let lights = CGRect(x: 622, y: 214, width: 62, height: 16)
-        let left = OverlayPlacement.edgeButtonFrame(side: .left, trafficLights: lights, windowFrame: frame)!
-        XCTAssertEqual(left.midY, lights.midY)
-        XCTAssertEqual(left.maxX, lights.minX - OverlayPlacement.edgeButtonGap)
-        XCTAssertEqual(left.width, 16)
-        XCTAssertGreaterThan(left.minX, frame.minX)
-        let right = OverlayPlacement.edgeButtonFrame(side: .right, trafficLights: lights, windowFrame: frame)!
-        XCTAssertEqual(right.midY, lights.midY)
-        XCTAssertEqual(right.maxX, frame.maxX - OverlayPlacement.chevronEdgeInset)
-        XCTAssertEqual(right.width, 16)
-    }
-
-    func testLeftEdgeButtonReachesPastATightWindowEdge() {
-        // The red light only 7 pt in from the window's edge: the button keeps its minimum width and
-        // reaches a little past the window.
-        let frame = CGRect(x: 600, y: 200, width: 800, height: 600)
-        let lights = CGRect(x: 607, y: 205, width: 52, height: 14)
-        let left = OverlayPlacement.edgeButtonFrame(side: .left, trafficLights: lights, windowFrame: frame)!
-        XCTAssertEqual(left.width, OverlayPlacement.minimumEdgeButtonWidth)
-        XCTAssertEqual(left.maxX, lights.minX - OverlayPlacement.edgeButtonGap)
+        let size = OverlayPlacement.cornerSize
+        XCTAssertEqual(OverlayPlacement.cornerFrame(side: .left, windowFrame: frame),
+                       CGRect(x: 600, y: 200, width: size, height: size))
+        XCTAssertEqual(OverlayPlacement.cornerFrame(side: .right, windowFrame: frame),
+                       CGRect(x: 1400 - size, y: 200, width: size, height: size))
+        // Big enough to cover any rounded window corner.
+        XCTAssertGreaterThanOrEqual(size, 12)
     }
 
     func testEdgeButtonHelp() {
