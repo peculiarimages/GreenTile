@@ -61,7 +61,7 @@ hovering, no menu, no keyboard shortcut to remember.
 ![On a display 4K wide or more, a second right-click shows four buttons per window; four clicks tile four windows into quarters](docs/images/how-quarters.png)
 <p align="center"><sub><b>On a display 4K wide or more, right-click again and every window gets four buttons</b>, for the left, center-left, center-right and right quarters. A third right-click goes back to halves.</sub></p>
 
-![With a second display to the right, a chevron next to the buttons moves the window there, keeping its left half](docs/images/how-two-displays.png)
+![With a second display to the right, a chevron next to the buttons moves the window there, keeping its left half; the chevron on its left brings it back](docs/images/two-displays.gif)
 <p align="center"><sub><b>Two displays:</b> a › beside the buttons sends the window to the display on the right, still a left half. A ‹ on its left brings it back.</sub></p>
 
 ![Two windows tiled side by side: holding ⌘ and dragging the edge they share makes one wider and the other narrower, with no gap](docs/images/linked-resize.gif)
@@ -262,6 +262,8 @@ runs the unit tests for the layout and placement logic.
   `#t=<seconds>`, 12 per second) put together with `swift Scripts/make-gif.swift <frames dir> demo.gif 0.75 0.0833`.
 - `docs/images/linked-resize.gif` is made the same way from `linked-resize.html` (1320 × 524 per
   frame, `#t=` from 0 to 10.5 seconds).
+- `docs/images/two-displays.gif` is made the same way from `two-displays.html` (1320 × 455 per
+  frame, `#t=` from 0 to 9 seconds).
 - `docs/images/green-corners.gif` is made the same way from `green-corners.html` (1320 × 524 per
   frame, `#t=` from 0 to 10.5 seconds).
 - `Config/` build settings, including the signing setup described above.
