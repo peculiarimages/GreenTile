@@ -86,7 +86,7 @@ public enum OverlayPlacement {
 
     /// Length of the two straight sides of a corner triangle, in points. It is longer than the
     /// window's rounded corner is wide in any app, so the triangle always covers the curve.
-    public static let cornerSize: CGFloat = 14
+    public static let cornerSize: CGFloat = 21
 
     /// The panel frame for the green corner triangle that stretches `side` of the window: the
     /// square at the window's top-left (left side) or top-right (right side) corner. The triangle
