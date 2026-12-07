@@ -119,8 +119,6 @@ the outline is that green with 33% black added (`#448929`).
   another window, so the corner shows rounded again. Switch them off with **Show Green Corners**
   in the menu-bar menu.
 
-  ![Green corners: a triangle on each top corner of the window stretches that side](docs/images/buttons-corners.png)
-
   ![Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge](docs/images/green-corners.gif)
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
