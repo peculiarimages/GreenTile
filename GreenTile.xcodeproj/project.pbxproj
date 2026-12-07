@@ -37,6 +37,7 @@
 		A9FA6D1DD6875C9AD6E52A9F /* LinkedEdgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0B79122DDB2F20BEF30771 /* LinkedEdgeTests.swift */; };
 		AB4DC95A34A5DA391C6CE16B /* PermissionWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4519AFE3BC41C6D3662E71B8 /* PermissionWindow.swift */; };
 		B61FC37181E88ABCFC1541DA /* ButtonHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BAA94FC07D28EA45376034 /* ButtonHelp.swift */; };
+		BACC1E0C2883BD96A28B1BE6 /* green-corners.gif in Resources */ = {isa = PBXBuildFile; fileRef = 85D3E541CA35BFE7B1527C07 /* green-corners.gif */; };
 		BCB8B926E9332C4EAED76867 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 624D2468D30EDC5E55DA4989 /* Assets.xcassets */; };
 		C2C01AC1F6DDB3A7A3674D58 /* GreenTileKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 797E8238174D8AEA1D339B9C /* GreenTileKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		C3C9A9EF2C1EF0A10062B41F /* ChevronButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CDAA3F7096FB7ECE938C11B /* ChevronButton.swift */; };
@@ -127,6 +128,7 @@
 		7C0B79122DDB2F20BEF30771 /* LinkedEdgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedEdgeTests.swift; sourceTree = "<group>"; };
 		809FB92649D688D3390E4A03 /* ButtonColorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonColorsTests.swift; sourceTree = "<group>"; };
 		84FF19714394F9DE61B5A74C /* EdgeExtensionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeExtensionTests.swift; sourceTree = "<group>"; };
+		85D3E541CA35BFE7B1527C07 /* green-corners.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = "green-corners.gif"; sourceTree = "<group>"; };
 		8B1EB5F84A9ED20A3709D9F7 /* DropSideTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropSideTests.swift; sourceTree = "<group>"; };
 		97735468F68C8B9CFEC662C5 /* TileLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileLayoutTests.swift; sourceTree = "<group>"; };
 		998D46ED752DDE6F65961F2C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
@@ -190,6 +192,7 @@
 			isa = PBXGroup;
 			children = (
 				A217CD8C65A73AB8EFA2294D /* demo.gif */,
+				85D3E541CA35BFE7B1527C07 /* green-corners.gif */,
 				A0C68BD305003421A8AAC733 /* how-halves.png */,
 				BB647D83338626C53D9FA636 /* how-quarters.png */,
 				32CED59A991FC6E12DF1F75F /* how-thirds.png */,
@@ -421,6 +424,7 @@
 			files = (
 				BCB8B926E9332C4EAED76867 /* Assets.xcassets in Resources */,
 				F1B0082C093A45EFA7A4AE98 /* demo.gif in Resources */,
+				BACC1E0C2883BD96A28B1BE6 /* green-corners.gif in Resources */,
 				2D6A6A824A0886B3966193B6 /* how-halves.png in Resources */,
 				DBFE50ACE4C1B1F6C4DEFFF1 /* how-quarters.png in Resources */,
 				76183BB51B8E1E62CB87FB28 /* how-thirds.png in Resources */,
