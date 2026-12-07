@@ -10,6 +10,9 @@ public struct ButtonHelp: Equatable, Sendable {
     /// The example picture shown, with the demo animation, once the pointer has rested on the
     /// button for a while (a resource name without extension), if there is one for this button.
     public let example: String?
+    /// The animation the grown bubble shows instead of the general ones (tiling, and ⌘-drag
+    /// resizing), for a button that has its own (a resource name without extension).
+    public let animation: String?
 
     /// Help for the chevron that sends a window to the display beside this one.
     /// - Parameters:
@@ -20,6 +23,7 @@ public struct ButtonHelp: Equatable, Sendable {
         detail = "Sends this window to \(name)"
         hint = "Keeps its size and place in proportion"
         example = "how-two-displays"
+        animation = nil
     }
 
     /// Help for the green corner triangle that stretches one side of the window.
@@ -34,6 +38,7 @@ public struct ButtonHelp: Equatable, Sendable {
             : "Stretches the \(name) side to the edge of the screen"
         hint = "The other edges stay where they are"
         example = nil
+        animation = "green-corners"
     }
 
     /// - Parameters:
@@ -51,6 +56,7 @@ public struct ButtonHelp: Equatable, Sendable {
     public init(for layout: TileLayout, defaultMode: TileMode, includesQuarters: Bool = false, isCurrent: Bool = false) {
         title = layout.title
         detail = isCurrent ? "This window already fills the \(layout.region)" : "Fills the \(layout.region) of this screen"
+        animation = nil
         switch layout.mode {
         case .halves: example = "how-halves"
         case .thirds: example = "how-thirds"

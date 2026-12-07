@@ -240,7 +240,8 @@ runs the unit tests for the layout and placement logic.
 - `GreenTile/Overlay/` the round button, its panel, the help bubble, and the controller that keeps
   one panel per button.
 - `GreenTile/Actions/` the tiling action.
-- `GreenTile/Help/` the two animations and the example pictures the grown help bubble shows
+- `GreenTile/Help/` the animations and the example pictures the grown help bubble shows (a green
+  corner shows only `green-corners.gif`)
   (copies of the ones in `docs/images/`, the stills scaled to 1320 × 415).
 - `docs/images/` the screenshots and illustrations in this README (`illustrations.html` draws the
   mock displays; open it with `#f1`, `#f2`, `#f3` or `#f4` and take a 1320 × 415 screenshot at 2×).

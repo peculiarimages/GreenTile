@@ -100,6 +100,15 @@ enum HelpMedia {
     static let demo: NSImage? = image("demo", "gif")
     static let linkedResize: NSImage? = image("linked-resize", "gif")
     private static var examples: [String: NSImage] = [:]
+    private static var animations: [String: NSImage] = [:]
+
+    /// A button's own animation (the green corners have one), shown in place of the general two.
+    static func animation(_ name: String) -> NSImage? {
+        if let cached = animations[name] { return cached }
+        let loaded = image(name, "gif")
+        animations[name] = loaded
+        return loaded
+    }
 
     static func example(_ name: String?) -> NSImage? {
         guard let name else { return nil }
@@ -143,7 +152,8 @@ final class HelpBubbleView: NSVisualEffectView {
 
     init(help: ButtonHelp, expanded: Bool = false) {
         let pictures: [NSImageView] = expanded
-            ? [HelpMedia.demo, HelpMedia.linkedResize, HelpMedia.example(help.example)].compactMap { $0 }
+            ? (help.animation.map { [HelpMedia.animation($0), HelpMedia.example(help.example)] }
+                ?? [HelpMedia.demo, HelpMedia.linkedResize, HelpMedia.example(help.example)]).compactMap { $0 }
                 .map { HelpMedia.view(for: $0, width: HelpMedia.width) }
             : []
         isExpanded = !pictures.isEmpty

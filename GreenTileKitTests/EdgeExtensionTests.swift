@@ -80,5 +80,7 @@ final class EdgeExtensionTests: XCTestCase {
         XCTAssertEqual(screen.title, "Extend Left Edge")
         XCTAssertEqual(screen.detail, "Stretches the left side to the edge of the screen")
         XCTAssertNil(screen.example)
+        XCTAssertEqual(screen.animation, "green-corners")
+        XCTAssertNil(ButtonHelp(for: .leftHalf, defaultMode: .halves).animation)
     }
 }
