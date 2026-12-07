@@ -120,6 +120,8 @@ the outline is that green with 33% black added (`#448929`).
   in the menu-bar menu.
 
   ![Green corners: a triangle on each top corner of the window stretches that side](docs/images/buttons-corners.png)
+
+  ![Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge](docs/images/green-corners.gif)
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
   of the stage in front. Where you let go picks the side: drop a half over the right half of the
@@ -259,6 +261,8 @@ runs the unit tests for the layout and placement logic.
 - `docs/images/demo.gif` comes from `animation.html` (one 1320 × 445 screenshot per frame at
   `#t=<seconds>`, 12 per second) put together with `swift Scripts/make-gif.swift <frames dir> demo.gif 0.75 0.0833`.
 - `docs/images/linked-resize.gif` is made the same way from `linked-resize.html` (1320 × 524 per
+  frame, `#t=` from 0 to 10.5 seconds).
+- `docs/images/green-corners.gif` is made the same way from `green-corners.html` (1320 × 524 per
   frame, `#t=` from 0 to 10.5 seconds).
 - `Config/` build settings, including the signing setup described above.
 - `project.yml` is the source of truth for the Xcode project. Edit it and regenerate with
