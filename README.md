@@ -55,6 +55,8 @@ hovering, no menu, no keyboard shortcut to remember.
 
 <p align="center"><img src="docs/images/framed/linked-resize.gif" alt="Two windows tiled side by side: holding ⌘ and dragging the edge they share makes one wider and the other narrower, with no gap. Hold ⌘ and drag the edge two side-by-side windows share, and both resize together: one gets wider, the other narrower, with no gap."></p>
 
+<p align="center"><img src="docs/images/framed/green-corners.gif" alt="Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge. Green corners: click a triangle to stretch that side."></p>
+
 Each button sits directly below one of the traffic lights, centred on it, and is drawn like a
 miniature green traffic light: half green for the part of the screen the window will take, half
 white for the rest. The green is `#66CC3D`, the average of the system's green traffic light, and
@@ -106,8 +108,6 @@ the outline is that green with 33% black added (`#448929`).
   overlap it. Each triangle is left out when its side is already at the screen edge or against
   another window, so the corner shows rounded again. Switch them off with **Show Green Corners**
   in the menu-bar menu.
-
-  <p align="center"><img src="docs/images/framed/green-corners.gif" alt="Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge. Green corners: click a triangle to stretch that side."></p>
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
   of the stage in front. Where you let go picks the side: drop a half over the right half of the
