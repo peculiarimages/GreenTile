@@ -41,31 +41,43 @@ A small macOS menu-bar utility that puts tiling buttons right under the traffic 
 window, so you can snap a window to the left or right half of the screen with one click: no
 hovering, no menu, no keyboard shortcut to remember.
 
-![GreenTile in action: left half, right half, thirds with Option or right-click, and moving a window to a second display](docs/images/demo.gif)
+<table><tr><td align="center">
+<img src="docs/images/demo.gif" alt="GreenTile in action: left half, right half, thirds with Option or right-click, and moving a window to a second display">
+</td></tr></table>
 
-<p align="center">
+<table><tr><td align="center">
   <img src="docs/images/buttons-halves.png" width="252" alt="Two GreenTile buttons under the red and green traffic lights">
   &nbsp;&nbsp;
   <img src="docs/images/buttons-thirds.png" width="236" alt="Three GreenTile buttons, one under each traffic light, while Option is held or after a right-click">
   &nbsp;&nbsp;
   <img src="docs/images/buttons-quarters.png" width="236" alt="Four GreenTile buttons for quarters: the outer two under the red and green lights, two more either side of the yellow one">
-  <br><sub>Two buttons for halves, three for thirds while you hold Option or after you right-click a button, and four for quarters after a second right-click on a 4K display.</sub>
-</p>
+<br><sub>Two buttons for halves, three for thirds while you hold Option or after you right-click a button, and four for quarters after a second right-click on a 4K display.</sub>
+</td></tr></table>
 
-![Clicking the button under the red light makes the window fill the left half of the display](docs/images/how-halves.png)
-<p align="center"><sub><b>Click the button under the red light, and the window fills the left half.</b> The one under the green light does the right half.</sub></p>
+<table><tr><td align="center">
+<img src="docs/images/how-halves.png" alt="Clicking the button under the red light makes the window fill the left half of the display">
+<br><sub><b>Click the button under the red light, and the window fills the left half.</b> The one under the green light does the right half.</sub>
+</td></tr></table>
 
-![Holding Option, or right-clicking a button, shows three buttons per window; three clicks tile three windows into thirds](docs/images/how-thirds.png)
-<p align="center"><sub><b>Hold Option, or right-click any button, and every window gets three buttons</b>, for the left, center and right thirds. Option shows them while you hold it; a right-click makes thirds the default.</sub></p>
+<table><tr><td align="center">
+<img src="docs/images/how-thirds.png" alt="Holding Option, or right-clicking a button, shows three buttons per window; three clicks tile three windows into thirds">
+<br><sub><b>Hold Option, or right-click any button, and every window gets three buttons</b>, for the left, center and right thirds. Option shows them while you hold it; a right-click makes thirds the default.</sub>
+</td></tr></table>
 
-![On a display 4K wide or more, a second right-click shows four buttons per window; four clicks tile four windows into quarters](docs/images/how-quarters.png)
-<p align="center"><sub><b>On a display 4K wide or more, right-click again and every window gets four buttons</b>, for the left, center-left, center-right and right quarters. A third right-click goes back to halves.</sub></p>
+<table><tr><td align="center">
+<img src="docs/images/how-quarters.png" alt="On a display 4K wide or more, a second right-click shows four buttons per window; four clicks tile four windows into quarters">
+<br><sub><b>On a display 4K wide or more, right-click again and every window gets four buttons</b>, for the left, center-left, center-right and right quarters. A third right-click goes back to halves.</sub>
+</td></tr></table>
 
-![With a second display to the right, a chevron next to the buttons moves the window there, keeping its left half; the chevron on its left brings it back](docs/images/two-displays.gif)
-<p align="center"><sub><b>Two displays:</b> a › beside the buttons sends the window to the display on the right, still a left half. A ‹ on its left brings it back.</sub></p>
+<table><tr><td align="center">
+<img src="docs/images/two-displays.gif" alt="With a second display to the right, a chevron next to the buttons moves the window there, keeping its left half; the chevron on its left brings it back">
+<br><sub><b>Two displays:</b> a › beside the buttons sends the window to the display on the right, still a left half. A ‹ on its left brings it back.</sub>
+</td></tr></table>
 
-![Two windows tiled side by side: holding ⌘ and dragging the edge they share makes one wider and the other narrower, with no gap](docs/images/linked-resize.gif)
-<p align="center"><sub><b>Hold ⌘ and drag the edge two side-by-side windows share</b>, and both resize together: one gets wider, the other narrower, with no gap.</sub></p>
+<table><tr><td align="center">
+<img src="docs/images/linked-resize.gif" alt="Two windows tiled side by side: holding ⌘ and dragging the edge they share makes one wider and the other narrower, with no gap">
+<br><sub><b>Hold ⌘ and drag the edge two side-by-side windows share</b>, and both resize together: one gets wider, the other narrower, with no gap.</sub>
+</td></tr></table>
 
 Each button sits directly below one of the traffic lights, centred on it, and is drawn like a
 miniature green traffic light: half green for the part of the screen the window will take, half
@@ -119,7 +131,10 @@ the outline is that green with 33% black added (`#448929`).
   another window, so the corner shows rounded again. Switch them off with **Show Green Corners**
   in the menu-bar menu.
 
-  ![Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge](docs/images/green-corners.gif)
+  <table><tr><td align="center">
+  <img src="docs/images/green-corners.gif" alt="Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge">
+  <br><sub><b>Green corners:</b> click a triangle to stretch that side.</sub>
+  </td></tr></table>
 - **Stage Manager:** drag a tiled window in from the Stage Manager strip and, once you let go, it
   goes back to the tile it had in its old stage: a window that was a left half becomes the left half
   of the stage in front. Where you let go picks the side: drop a half over the right half of the
