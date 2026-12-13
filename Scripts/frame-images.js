@@ -26,6 +26,8 @@ const ITEMS = [
     cap: '<b>Hold ⌘ and drag the edge two side-by-side windows share</b>, and both resize together: one gets wider, the other narrower, with no gap.' },
   { out: 'green-corners.gif', gif: 'green-corners.gif',
     cap: '<b>Green corners:</b> click a triangle to stretch that side, to the next window or the screen edge.' },
+  { out: 'stage-manager-drop.gif', gif: 'stage-manager-drop.gif',
+    cap: '<b>Drag a half in from Stage Manager and let it go roughly where it belongs</b>: GreenTile snaps it onto the half, and its icon says so.' },
 ];
 
 const CSS = `

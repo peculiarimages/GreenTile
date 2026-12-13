@@ -1,0 +1,165 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Stage Manager drop demo: same look as animation.html, one display. Open with #t=<seconds>. -->
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ffffff; font:15px -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; color:#1d1d1f; }
+  .bezel { background:#1c1c1e; border-radius:14px; padding:10px; box-shadow:0 6px 18px rgba(0,0,0,.18); }
+  .screen { position:relative; width:760px; height:420px; border-radius:4px; overflow:hidden;
+            background:linear-gradient(160deg,#8ec5e8 0%,#b9d9c3 45%,#e8d9b5 100%); }
+  .menubar { position:absolute; left:0; right:0; top:0; height:16px; background:rgba(255,255,255,.72);
+             font-size:10px; line-height:16px; padding-left:10px; color:#222; }
+  .menubar span { margin-right:12px; }
+  .menubar .tile { position:absolute; right:10px; top:3px; width:14px; height:10px; border:1.5px solid #333; border-radius:2px; }
+  .menubar .tile:after { content:""; position:absolute; left:5px; top:0; bottom:0; border-left:1.5px solid #333; }
+  .dock { position:absolute; bottom:4px; left:50%; transform:translateX(-50%); height:26px; width:210px;
+          background:rgba(255,255,255,.45); border-radius:8px; }
+  .win { position:absolute; background:#fff; border-radius:9px; box-shadow:0 4px 14px rgba(0,0,0,.25);
+         overflow:hidden; border:1px solid rgba(0,0,0,.12); }
+  .win .bar { height:24px; background:#f2f2f4; border-bottom:1px solid #e1e1e4; }
+  .win .side { position:absolute; left:0; top:24px; bottom:0; width:30%; background:#ededf0; }
+  .win .line { position:absolute; height:6px; border-radius:3px; background:#d9d9de; }
+  .win .name { position:absolute; top:5px; left:0; right:0; text-align:center; font-size:10.5px; font-weight:600; color:#555; }
+  .zoom { position:absolute; border-radius:50%; border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.3); overflow:hidden; background:#f2f2f4; }
+  .key { display:inline-block; border:1.5px solid #8e8e93; border-bottom-width:3px; border-radius:6px; padding:2px 9px; font-size:14px; background:#fafafa; }
+  .key.down { border-color:#448929; border-bottom-width:1.5px; margin-top:1.5px; background:#eef8e9; }
+  svg { position:absolute; overflow:visible; }
+  .stage{position:relative;width:1240px;height:460px;margin:0 auto}
+  .stage .bezel{position:absolute;top:0}
+  .capt{height:58px;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:600;gap:12px;padding-top:6px}
+  .capt .key{font-size:20px}
+  .held{position:absolute;font-size:13px;padding:1px 7px}
+  body{width:1320px;padding:0 40px}
+  .strip { position:absolute; left:10px; width:84px; perspective:260px; }
+  .thumb { position:absolute; left:6px; width:70px; height:50px; transform:rotateY(22deg); transform-origin:left center; }
+  .thumb .win { left:0; top:0; width:70px; height:50px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  .thumb .win .bar { height:7px; }
+  .thumb .icon { position:absolute; left:-6px; bottom:-8px; width:18px; height:18px; border-radius:5px; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .badge { position:absolute; }
+  .badge img { position:absolute; filter:drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+</style></head>
+<body>
+<div class="capt" id="capt"></div>
+<div class="stage" id="stage">
+  <div class="bezel" style="left:230px"><div class="screen" id="sa"></div></div>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const G="#66CC3D", GD="#448929";
+function lights(win,k=1){
+  const s=document.createElementNS(NS,"svg"); s.setAttribute("width",200*k); s.setAttribute("height",60*k);
+  s.style.left="0px"; s.style.top="0px";
+  const cx=[17,34,51], cy=12, r=5.6, br=4.3, by=cy+13;
+  let h=`<g transform="scale(${k})">`;
+  ["#FF5F57","#FEBC2E","#28C840"].forEach((c,i)=>{ h+=`<circle cx="${cx[i]}" cy="${cy}" r="${r}" fill="${c}" stroke="rgba(0,0,0,.12)" stroke-width=".5"/>`; });
+  [[0,0,.5],[2,.5,1]].forEach(([i,a,b])=>{
+    const id="c"+Math.random().toString(36).slice(2);
+    h+=`<clipPath id="${id}"><circle cx="${cx[i]}" cy="${by}" r="${br}"/></clipPath>`+
+       `<circle cx="${cx[i]}" cy="${by}" r="${br}" fill="#fafafa"/>`+
+       `<rect x="${cx[i]-br+a*2*br}" y="${by-br}" width="${(b-a)*2*br}" height="${2*br}" fill="${G}" clip-path="url(#${id})"/>`+
+       `<circle cx="${cx[i]}" cy="${by}" r="${br}" fill="none" stroke="${GD}" stroke-width="1.2"/>`;
+  });
+  s.innerHTML=h+"</g>"; win.appendChild(s);
+}
+const ARROW='<path d="M1,1 L1,17 L5,13 L8,20 L11,19 L8,12 L14,12 Z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>';
+function cursor(parent,x,y){ const s=document.createElementNS(NS,"svg");
+  s.setAttribute("width",16); s.setAttribute("height",22); s.style.left=(x-2)+"px"; s.style.top=(y+1)+"px";
+  s.innerHTML=ARROW; parent.appendChild(s); }
+const W=760, SH=420, TOP=16, BOT=SH-34, H=BOT-TOP, HALF=W/2;
+// A window at (x, y), w x h, drawn at scale k (k < 1 while it is still growing out of the strip).
+function win(scr,x,y,w,h,name,side,k=1){ const d=document.createElement("div"); d.className="win";
+  const iw=w/k, ih=h/k;
+  Object.assign(d.style,{left:x+"px",top:y+"px",width:iw+"px",height:ih+"px",transformOrigin:"0 0",transform:`scale(${k})`});
+  d.innerHTML=`<div class="bar"><div class="name">${name}</div></div>`+(side?'<div class="side"></div>':'');
+  const lx=side?iw*0.36:24;
+  for(let i=0;i<7;i++){ const l=document.createElement("div"); l.className="line";
+    Object.assign(l.style,{left:lx+"px",top:(44+i*18)+"px",width:Math.max(0,(iw-lx-20)*(0.86-0.12*(i%3)))+"px"}); d.appendChild(l); }
+  lights(d); scr.appendChild(d); return d; }
+// A Stage Manager thumbnail: a small window turned toward the stage, with its app's icon.
+function thumb(strip,y,name,color,alpha=1){ const t=document.createElement("div"); t.className="thumb";
+  t.style.top=y+"px"; t.style.opacity=alpha;
+  t.innerHTML=`<div class="win"><div class="bar"></div></div><div class="icon" style="background:${color}"></div>`;
+  const w=t.querySelector(".win");
+  for(let i=0;i<3;i++){ const l=document.createElement("div"); l.className="line";
+    Object.assign(l.style,{left:"22px",top:(14+i*9)+"px",height:"3px",width:(38-6*(i%2))+"px"}); w.appendChild(l); }
+  strip.appendChild(t); }
+
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, lerp=(a,b,u)=>a+(b-a)*u;
+const clamp=u=>Math.max(0,Math.min(1,u));
+const t=parseFloat(new URLSearchParams(location.hash.slice(1)).get("t")||"0");
+const CAP=[
+  'Editor is on the right, Notes waits in <b>Stage Manager</b>',
+  '<b>Drag</b> Notes in from the strip',
+  'Let it go <b>roughly</b> on the left',
+  'GreenTile <b>snaps</b> it to the <b>left half</b>',
+  'Two halves, <b>side by side</b>',
+];
+// Timeline (seconds).
+const T_GRAB=2.3, T_DROP=4.4, T_SNAP=5.2, T_SNAPPED=5.6, FADE=0.2, HOLD=1.5;
+// The badge comes up on the window where it was let go, and moves with it onto the tile.
+const T_BADGE_IN=T_DROP+0.25, T_BADGE_OUT=T_SNAPPED+HOLD;
+// Where the thumbnail sits, and where Notes is let go (a bit low, a bit right, over Editor's edge).
+const STRIP_Y=96, thumbBox={x:16,y:TOP+STRIP_Y,w:70,h:50};
+const dropBox={x:48,y:TOP+28,w:HALF,h:H};
+const tileBox={x:0,y:TOP,w:HALF,h:H};
+// The pointer holds the title bar this far from the window's top-left (in full-size window units).
+const GRAB={x:110,y:10};
+const rest={x:W*.42,y:250}, away={x:W*.1,y:320};
+const grabPt={x:thumbBox.x+GRAB.x*thumbBox.w/HALF, y:thumbBox.y+GRAB.y*thumbBox.h/H+3};
+const dropPt={x:dropBox.x+GRAB.x, y:dropBox.y+GRAB.y};
+let box=null, k=1, cur;
+if(t<1.0) cur=rest;
+else if(t<T_GRAB){ const u=ease(clamp((t-1.0)/1.1)); cur={x:lerp(rest.x,grabPt.x,u),y:lerp(rest.y,grabPt.y,u)}; }
+else if(t<T_DROP){
+  // Drag: the window grows from thumbnail size to its own size as it leaves the strip.
+  const u=ease(clamp((t-T_GRAB-0.15)/(T_DROP-T_GRAB-0.25)));
+  const grow=ease(clamp((t-T_GRAB-0.15)/0.9));
+  cur={x:lerp(grabPt.x,dropPt.x,u)+Math.sin(u*Math.PI)*14,y:lerp(grabPt.y,dropPt.y,u)-Math.sin(u*Math.PI)*22};
+  const w=lerp(thumbBox.w,HALF,grow), h=lerp(thumbBox.h,H,grow);
+  box={x:cur.x-GRAB.x*w/HALF, y:cur.y-GRAB.y*h/H, w, h}; k=w/HALF;
+}
+else {
+  cur = t<T_SNAP ? dropPt : (()=>{ const u=ease(clamp((t-T_SNAP-0.1)/1.0)); return {x:lerp(dropPt.x,away.x,u),y:lerp(dropPt.y,away.y,u)}; })();
+  const u=ease(clamp((t-T_SNAP)/(T_SNAPPED-T_SNAP)));
+  box={x:lerp(dropBox.x,tileBox.x,u),y:lerp(dropBox.y,tileBox.y,u),w:HALF,h:H};
+}
+const cap = t<1.0?CAP[0] : t<T_DROP-0.4?CAP[1] : t<T_BADGE_IN?CAP[2] : t<T_BADGE_OUT+FADE+0.3?CAP[3] : CAP[4];
+document.getElementById("capt").innerHTML=cap;
+
+const sa=document.getElementById("sa");
+sa.innerHTML='<div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Window</span><div class="tile"></div></div><div class="dock"></div>';
+// Stage Manager's strip: Notes (until it is picked up) and two other apps' windows.
+const strip=document.createElement("div"); strip.className="strip"; strip.style.top="0px"; strip.style.height=SH+"px";
+// The strip slides away once a window covers its side of the display.
+const stripAlpha = 1-ease(clamp((t-T_SNAP)/0.4));
+thumb(strip,TOP+28,"Mail","#3d8bfd",stripAlpha);
+if(t<T_GRAB) thumb(strip,thumbBox.y,"Notes","#f7c948",stripAlpha);
+thumb(strip,TOP+164,"Music","#fa3c5a",stripAlpha);
+sa.appendChild(strip);
+win(sa,HALF,TOP,HALF,H,"Editor",false);
+if(box) win(sa,box.x,box.y,box.w,box.h,"Notes",true,k);
+// GreenTile's badge: the tile shaded 25% black with the app icon in its middle, faded in and out.
+const ba = t<T_BADGE_IN?0 : t<T_BADGE_IN+FADE?(t-T_BADGE_IN)/FADE : t<T_BADGE_OUT?1 : 1-clamp((t-T_BADGE_OUT)/FADE);
+if(ba>0&&box){
+  const b=document.createElement("div"); b.className="badge";
+   Object.assign(b.style,{left:box.x+"px",top:box.y+"px",width:tileBox.w+"px",height:tileBox.h+"px",
+    background:"rgba(0,0,0,.25)",opacity:ba,borderRadius:"9px"});
+  const s=84;
+  b.innerHTML=`<img src="../../GreenTile/Assets.xcassets/SnapBadge.imageset/snap-badge.png" style="left:${(tileBox.w-s)/2}px;top:${(tileBox.h-s)/2}px;width:${s}px;height:${s}px">`;
+  sa.appendChild(b);
+  // A comic-book "Snap!" speech bubble popping out of the icon as the window starts to move.
+  if(t>=T_SNAP){
+    const u=clamp((t-T_SNAP)/0.25), pop=u<.6? lerp(0,1.18,u/.6) : lerp(1.18,1,(u-.6)/.4);
+    const ix=box.x+tileBox.w/2, iy=box.y+tileBox.h/2;        // the icon's centre
+    const bub=document.createElementNS(NS,"svg"); bub.setAttribute("width",170); bub.setAttribute("height",110);
+    bub.style.left=(ix+18)+"px"; bub.style.top=(iy-128)+"px"; bub.style.opacity=ba;
+    bub.style.transformOrigin="10px 100px"; bub.style.transform=`scale(${pop}) rotate(-6deg)`;
+    bub.innerHTML=`<path d="M85,8 C130,6 160,22 160,46 C160,70 132,84 92,84 C80,84 70,83 60,80 L14,104 L36,72 C18,65 8,56 8,46 C8,22 40,10 85,8 Z"
+        fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+      <text x="86" y="60" text-anchor="middle" font-size="36" font-weight="900" font-style="italic"
+        font-family="'Arial Black','Helvetica Neue',sans-serif" fill="${G}" stroke="#111" stroke-width="2.2" paint-order="stroke" letter-spacing="1">Snap!</text>`;
+    sa.appendChild(bub);
+  }
+}
+// Hidden once Notes is let go, so it is clear the snap is GreenTile's doing, not the pointer's.
+if(t<T_DROP+0.1) cursor(sa,cur.x,cur.y);
+</script></body></html>

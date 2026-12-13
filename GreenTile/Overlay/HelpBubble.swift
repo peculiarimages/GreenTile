@@ -92,17 +92,19 @@ final class HelpLinkPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// The pictures an expanded help bubble shows: the two animations (tiling with the buttons, and
-/// resizing two windows together with ⌘), and a still example for the kind of button. Loaded from the app's resources once, on first use.
+/// The pictures an expanded help bubble shows: the three animations (tiling with the buttons,
+/// resizing two windows together with ⌘, and a window dropped in from Stage Manager snapping onto
+/// its tile), and a still example for the kind of button. Loaded from the app's resources once, on first use.
 enum HelpMedia {
     /// Width the pictures are drawn at, in points.
     static let width: CGFloat = 330
     static let demo: NSImage? = image("demo", "gif")
     static let linkedResize: NSImage? = image("linked-resize", "gif")
+    static let stageManagerDrop: NSImage? = image("stage-manager-drop", "gif")
     private static var examples: [String: NSImage] = [:]
     private static var animations: [String: NSImage] = [:]
 
-    /// A button's own animation (the green corners have one), shown in place of the general two.
+    /// A button's own animation (the green corners have one), shown in place of the general ones.
     static func animation(_ name: String) -> NSImage? {
         if let cached = animations[name] { return cached }
         let loaded = image(name, "gif")
@@ -153,7 +155,7 @@ final class HelpBubbleView: NSVisualEffectView {
     init(help: ButtonHelp, expanded: Bool = false) {
         let pictures: [NSImageView] = expanded
             ? (help.animation.map { [HelpMedia.animation($0), HelpMedia.example(help.example)] }
-                ?? [HelpMedia.demo, HelpMedia.linkedResize, HelpMedia.example(help.example)]).compactMap { $0 }
+                ?? [HelpMedia.demo, HelpMedia.linkedResize, HelpMedia.stageManagerDrop, HelpMedia.example(help.example)]).compactMap { $0 }
                 .map { HelpMedia.view(for: $0, width: HelpMedia.width) }
             : []
         isExpanded = !pictures.isEmpty

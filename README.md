@@ -57,6 +57,8 @@ hovering, no menu, no keyboard shortcut to remember.
 
 <p align="center"><img src="docs/images/framed/green-corners.gif" alt="Green corners: click a triangle to stretch that side. Notes stretches right to meet Editor, then Editor stretches right to the screen edge. Green corners: click a triangle to stretch that side."></p>
 
+<p align="center"><img src="docs/images/framed/stage-manager-drop.gif" alt="Editor is the right half. Notes, a half last time it was on screen, is dragged in from the Stage Manager strip and let go roughly on the left; GreenTile snaps it onto the left half and shows its icon with a Snap! bubble. Drag a half in from Stage Manager and let it go roughly where it belongs: GreenTile snaps it onto the half, and its icon says so."></p>
+
 Each button sits directly below one of the traffic lights, centred on it, and is drawn like a
 miniature green traffic light: half green for the part of the screen the window will take, half
 white for the rest. The green is `#66CC3D`, the average of the system's green traffic light, and
@@ -241,7 +243,8 @@ runs the unit tests for the layout and placement logic.
   one panel per button.
 - `GreenTile/Actions/` the tiling action.
 - `GreenTile/Help/` the animations and the example pictures the grown help bubble shows (a green
-  corner shows only `green-corners.gif`)
+  corner shows only `green-corners.gif`; the tiling buttons show `demo.gif`, `linked-resize.gif`
+  and `stage-manager-drop.gif`)
   (copies of the ones in `docs/images/`, the stills scaled to 1320 × 415).
 - `docs/images/` the screenshots and illustrations in this README (`illustrations.html` draws the
   mock displays; open it with `#f1`, `#f2`, `#f3` or `#f4` and take a 1320 × 415 screenshot at 2×).
@@ -257,6 +260,8 @@ runs the unit tests for the layout and placement logic.
   (needs Playwright, and Python 3 with Pillow).
 - `docs/images/green-corners.gif` is made the same way from `green-corners.html` (1320 × 524 per
   frame, `#t=` from 0 to 10.5 seconds).
+- `docs/images/stage-manager-drop.gif` is made the same way from `stage-manager-drop.html` (1320 × 524
+  per frame, `#t=` from 0 to 9.6 seconds; open it from `docs/images/` so it finds the snap badge).
 - `Config/` build settings, including the signing setup described above.
 - `project.yml` is the source of truth for the Xcode project. Edit it and regenerate with
   [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`xcodegen generate`).
