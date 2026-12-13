@@ -27,7 +27,7 @@ final class PermissionWindowController: NSWindowController, NSWindowDelegate {
     /// Shows the window, asks macOS for its own prompt and opens the Accessibility settings.
     func present(openSettings: Bool) {
         refreshStatus()
-        window?.center()
+        placeInLeftThird()
         NSApp.activate(ignoringOtherApps: true)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -38,6 +38,21 @@ final class PermissionWindowController: NSWindowController, NSWindowDelegate {
         }
         poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.check() }
+    }
+
+    /// Centers the window in the left third of the main screen, at the height `center()` would use,
+    /// so it stays clear of the system's Accessibility prompt, which always appears horizontally
+    /// centered.
+    private func placeInLeftThird() {
+        guard let window else { return }
+        window.center()
+        guard let screen = window.screen ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        let margin: CGFloat = 20
+        let third = visible.width / 3
+        var x = visible.minX + (third - window.frame.width) / 2
+        x = max(visible.minX + margin, min(x, visible.maxX - window.frame.width - margin))
+        window.setFrameOrigin(NSPoint(x: x.rounded(), y: window.frame.minY))
     }
 
     private func check() {
