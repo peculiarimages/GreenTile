@@ -1232,6 +1232,13 @@ enum DebugTools {
                 }
             } else {
                 line += "\n    (no green button / not tileable)"
+                let app = AXUIElementCreateApplication(window.pid)
+                if let ax = AX.elements(app, kAXWindowsAttribute).first(where: { AX.windowID(of: $0) == window.id }) {
+                    let zoomEnabled = AX.zoomButton(of: ax).flatMap { AX.bool($0, kAXEnabledAttribute) }
+                    line += "\n    title=\(AX.string(ax, kAXTitleAttribute) ?? "-") subrole=\(AX.string(ax, kAXSubroleAttribute) ?? "-")"
+                        + " sizeSettable=\(AX.isSettable(ax, kAXSizeAttribute)) zoomEnabled=\(zoomEnabled.map(String.init) ?? "-")"
+                        + " finderProgress=\(WindowScanner.isFinderProgressWindow(ax))"
+                }
             }
             report += line + "\n"
         }

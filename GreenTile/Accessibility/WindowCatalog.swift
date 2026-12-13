@@ -86,13 +86,19 @@ enum WindowScanner {
         return result
     }
 
-    /// A window qualifies when it is an ordinary, resizable window with a visible green button.
+    /// A window qualifies when it is an ordinary, resizable window with a visible, enabled green
+    /// button. A greyed-out green button is the app saying the window has no zoom or full-screen
+    /// size of its own (progress, Get Info and settings windows), so GreenTile leaves it alone.
+    /// Finder's file-operation window (Copy, Move, Emptying Trash) is recognised by the
+    /// progress bars it holds, in case its green button is left enabled.
     private static func track(_ window: AXUIElement) -> TrackedWindow? {
         guard AX.string(window, kAXSubroleAttribute) == kAXStandardWindowSubrole,
               !AX.isFullScreen(window),
               AX.isSettable(window, kAXPositionAttribute),
               AX.isSettable(window, kAXSizeAttribute),
               let zoom = AX.zoomButton(of: window),
+              AX.bool(zoom, kAXEnabledAttribute) != false,
+              !isFinderProgressWindow(window),
               let windowFrame = AX.frame(of: window),
               let zoomFrame = AX.frame(of: zoom),
               windowFrame.insetBy(dx: -1, dy: -1).contains(zoomFrame)
@@ -104,5 +110,13 @@ enum WindowScanner {
         guard windowFrame.insetBy(dx: -1, dy: -1).contains(lights) else { return nil }
         let relative = lights.offsetBy(dx: -windowFrame.minX, dy: -windowFrame.minY)
         return TrackedWindow(element: window, lightsRect: relative)
+    }
+
+    /// Finder's progress window lists each running operation with a progress bar a few levels
+    /// down. Browser windows hold none that shallow (iCloud transfer pies sit deeper, in rows).
+    static func isFinderProgressWindow(_ window: AXUIElement) -> Bool {
+        guard NSRunningApplication(processIdentifier: AX.pid(of: window))?.bundleIdentifier == "com.apple.finder"
+        else { return false }
+        return AX.containsRole(window, kAXProgressIndicatorRole, depth: 4)
     }
 }

@@ -41,6 +41,13 @@ enum AX {
         return array.compactMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
     }
 
+    /// Whether `element` or one of its descendants down to `depth` levels has the given role.
+    static func containsRole(_ element: AXUIElement, _ role: String, depth: Int) -> Bool {
+        if string(element, kAXRoleAttribute) == role { return true }
+        guard depth > 0 else { return false }
+        return elements(element, kAXChildrenAttribute).contains { containsRole($0, role, depth: depth - 1) }
+    }
+
     static func frame(of element: AXUIElement) -> CGRect? {
         guard let origin = point(element, kAXPositionAttribute),
               let size = size(element, kAXSizeAttribute) else { return nil }
