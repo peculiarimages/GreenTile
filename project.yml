@@ -42,11 +42,11 @@ targets:
       properties:
         CFBundleName: GreenTile
         CFBundleDisplayName: GreenTile
-        CFBundleShortVersionString: "0.1.21"
-        CFBundleVersion: "22"
+        CFBundleShortVersionString: "0.1.22"
+        CFBundleVersion: "23"
         LSUIElement: true            # menu-bar utility, no Dock icon
         LSMinimumSystemVersion: "14.0"
-        NSHumanReadableCopyright: "Copyright (c) 2026 peculiarimages. MIT License."
+        NSHumanReadableCopyright: "Copyright (c) 2026 particularimages. MIT License."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.greentile.GreenTile

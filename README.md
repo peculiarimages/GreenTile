@@ -8,8 +8,8 @@ It’s made mostly with Claude. I’m sharing it here so you can just download i
 
 ## Download
 
-**[Download GreenTile.zip](https://github.com/peculiarimages/GreenTile/releases/latest/download/GreenTile.zip)**
-(see all versions on the [Releases page](https://github.com/peculiarimages/GreenTile/releases)).
+**[Download GreenTile.zip](https://github.com/particularimages/GreenTile/releases/latest/download/GreenTile.zip)**
+(see all versions on the [Releases page](https://github.com/particularimages/GreenTile/releases)).
 Unzip it, drag **GreenTile.app** to your Applications folder, and open it from there. Move it first:
 a permission granted while it runs from Downloads doesn't stick. It needs macOS 14 or later.
 
@@ -169,7 +169,7 @@ background get half see-through buttons, so they stand out less.
 ## Build and run
 
 ```sh
-git clone https://github.com/peculiarimages/GreenTile.git
+git clone https://github.com/particularimages/GreenTile.git
 cd GreenTile
 open GreenTile.xcodeproj      # then press Run
 ```

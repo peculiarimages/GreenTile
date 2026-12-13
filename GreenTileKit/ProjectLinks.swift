@@ -1,12 +1,12 @@
 /// Where to find the project online.
 public enum ProjectLinks {
     /// The project's home on GitHub: shown in every help bubble and opened by clicking its icon.
-    public static let repository = "https://github.com/peculiarimages/GreenTile"
+    public static let repository = "https://github.com/particularimages/GreenTile"
 }
 
 extension ProjectLinks {
     /// The GitHub API address of the newest published release.
-    public static let latestReleaseAPI = "https://api.github.com/repos/peculiarimages/GreenTile/releases/latest"
+    public static let latestReleaseAPI = "https://api.github.com/repos/particularimages/GreenTile/releases/latest"
 
     /// The numbers of a version such as "0.1.7" or a tag such as "v0.1.7"; nil when it is not one.
     public static func versionNumbers(_ text: String) -> [Int]? {

@@ -7,7 +7,7 @@ final class ProjectLinksTests: XCTestCase {
         XCTAssertNotNil(url)
         XCTAssertEqual(url?.scheme, "https")
         XCTAssertEqual(url?.host, "github.com")
-        XCTAssertEqual(url?.pathComponents.dropFirst().first, "peculiarimages")
+        XCTAssertEqual(url?.pathComponents.dropFirst().first, "particularimages")
         XCTAssertEqual(url?.lastPathComponent, "GreenTile")
     }
 
@@ -38,6 +38,6 @@ final class ProjectLinksTests: XCTestCase {
     func testLatestReleaseAddressPointsAtThisRepository() {
         let url = URL(string: ProjectLinks.latestReleaseAPI)
         XCTAssertEqual(url?.host, "api.github.com")
-        XCTAssertEqual(url?.path, "/repos/peculiarimages/GreenTile/releases/latest")
+        XCTAssertEqual(url?.path, "/repos/particularimages/GreenTile/releases/latest")
     }
 }
